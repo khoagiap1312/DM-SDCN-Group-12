@@ -13,8 +13,6 @@ data/*
 !data/.gitkeep
 figures/*
 !figures/.gitkeep
-paper/*
-!paper/.gitkeep
 *.pt
 *.pth
 *.ckpt
