@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local data and generated artifacts
+data/*
+!data/.gitkeep
+figures/*
+!figures/.gitkeep
+paper/*
+!paper/.gitkeep
+*.pt
+*.pth
+*.ckpt
+
+# Experiment tracking and local configuration
+wandb/
+.env
+.env.*
+!.env.example
+
