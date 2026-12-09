@@ -1,0 +1,13 @@
+% ============================================================================
+% MỤC 6: KẾT LUẬN (Quân hoàn thiện số liệu và tổng kết ở Giai đoạn 4)
+% ============================================================================
+
+\section{Kết luận}
+\label{sec:conclusion}
+
+Trong đồ án này, nhóm đã tiến hành phân tích toàn diện phương pháp \textit{Structural Deep Clustering Network} (SDCN)~\cite{bo2020sdcn} cả về nền tảng lý thuyết lẫn cài đặt thực nghiệm từ đầu. Về mặt lý thuyết, nhóm đã hệ thống hóa kiến trúc kết hợp bộ tự mã hóa và mạng tích chập đồ thị thông qua toán tử truyền dẫn cùng cơ chế tự giám sát kép, làm rõ ý nghĩa trực quan của hai định lý về điều chuẩn đồ thị bậc hai và giảm hiện tượng over-smoothing, đồng thời chỉ ra các giả định lý tưởng hóa và điểm chưa chuẩn xác trong phân tích độ phức tạp của bài báo gốc.
+
+% TODO (Quân - Giai đoạn 4):
+% - Tóm tắt kết quả thực nghiệm đạt được trên TN1 (Bảng 2), TN2 (Hình 2, Bảng 3), ablation tự thiết kế (loss & đồ thị) và 2 tập dữ liệu mới (Cora, Fashion-MNIST 10k).
+% - Trình bày ngắn gọn các khó khăn thực tế trong quá trình tái hiện (thông số k không nêu rõ ở Bảng 2, cơ chế full-graph vs batch size 256, chi phí chạy lặp 10 seed trên GPU Colab) và cách nhóm xử lý.
+% - Khẳng định lại các hướng phát triển tiếp theo có triển vọng nhất (đồ thị động / Attention, cổng trộn epsilon học được, backbone CNN/ViT cho ảnh phức tạp).

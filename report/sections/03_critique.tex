@@ -1,0 +1,76 @@
+% ============================================================================
+% MỤC 4: PHÂN TÍCH PHÊ BÌNH BÀI BÁO (Quân phụ trách - Khung lý thuyết hoàn chỉnh)
+% Đáp ứng Phần A - Mục 3.3 của DE_BAI_SPEC.md (15% điểm):
+%   - >= 3 điểm mạnh (có dẫn chứng lý thuyết/thực nghiệm)
+%   - >= 2 hạn chế / điểm yếu
+%   - Giả định tiềm ẩn & đánh giá tính hợp lý thực tế
+%   - >= 2 hướng phát triển tiếp theo
+% Lưu ý Giai đoạn 3 & 4: Chèn thêm dẫn chứng số liệu thực tế từ Mục Thực nghiệm
+% tại các vị trí đánh dấu [TODO_RESULT].
+% ============================================================================
+
+\section{Phân tích phê bình bài báo}
+\label{sec:critique}
+
+Mặc dù SDCN~\cite{bo2020sdcn} là một bước tiến quan trọng trong việc kết hợp thông tin cấu trúc vào phân cụm sâu, việc phân tích kỹ cấu trúc toán học và đối chiếu quá trình tái hiện thực nghiệm cho thấy phương pháp vẫn tồn tại nhiều giả định chặt chẽ cùng các hạn chế đáng lưu ý.
+
+\subsection{Điểm mạnh}
+\label{subsec:strengths}
+
+\begin{enumerate}
+    \item \textbf{Kết hợp hài hòa đặc trưng nội tại và cấu trúc bậc cao trong khung huấn luyện đầu-cuối:} Thay vì tách rời giai đoạn học biểu diễn đồ thị và phân cụm như GAE~\cite{kipf2016gae} hay bỏ qua hoàn toàn quan hệ giữa các mẫu như DEC~\cite{xie2016dec} và IDEC~\cite{guo2017idec}, SDCN thống nhất cả nhánh AE và nhánh GCN dưới cùng một phân phối đích $P$. Nhờ hàm mất mát tổng hợp $\mathcal{L} = \mathcal{L}_{res} + \alpha \mathrm{KL}(P \| Q) + \beta \mathrm{KL}(P \| Z)$, hai nhánh bổ trợ lẫn nhau: biểu diễn của AE được điều chuẩn bởi cấu trúc đồ thị, còn nhánh GCN được dẫn dắt trực tiếp theo mục tiêu phân cụm. Kết quả trên cả 6 tập dữ liệu chuẩn trong bài báo (nơi SDCN hoặc $\text{SDCN}_Q$ đều đứng đầu) khẳng định rõ hiệu quả của thiết kế này. % [TODO_RESULT: Bổ sung đối chiếu từ TN1 và Cora của nhóm.]
+
+    \item \textbf{Toán tử truyền dẫn giúp giảm thiểu hiệu quả hiện tượng làm mịn quá mức (\textit{over-smoothing}):} Một hạn chế kinh điển của GCN là khi xếp chồng nhiều tầng ($L \ge 3$), biểu diễn của các nút dần hội tụ về cùng một không gian con, làm suy giảm mạnh khả năng phân tách cụm~\cite{li2018oversmoothing}. Về mặt lý thuyết, Định lý~2 của bài báo cho thấy việc trộn biểu diễn tầng $H^{(\ell)}$ của AE vào từng tầng GCN theo hệ số $\varepsilon$ tạo ra tổ hợp có trọng số của các biểu diễn ở nhiều bậc cấu trúc (tương đồng về tinh thần với cơ chế kết nối dư/Personalized PageRank trong~\cite{klicpera2019appnp}, nhưng giàu thông tin hơn vì mỗi bậc gắn với một mức biểu diễn khác nhau $H^{(\ell)}$). Về thực nghiệm, kết quả so sánh biến thể (Hình~2) và độ sâu tầng (Bảng~3) cho thấy SDCN 4 tầng vượt trội rõ rệt so với biến thể bỏ toán tử truyền dẫn (SDCN-w/o) cũng như các cấu hình nông hơn. % [TODO_RESULT: Bổ sung số liệu TN2 của nhóm.]
+
+    \item \textbf{Tính tổng quát cao và ít nhạy cảm với siêu tham số mặc định:} Kiến trúc SDCN hoạt động đồng nhất trên nhiều miền dữ liệu khác nhau --- từ dữ liệu phi đồ thị (ảnh, cảm biến, văn bản thông qua đồ thị KNN) đến đồ thị tự nhiên (mạng trích dẫn, mạng đồng tác giả) --- mà chỉ cần giữ cố định một bộ siêu tham số chung ($\alpha = 0.1$, $\beta = 0.01$, $\varepsilon = 0.5$) cho tất cả các tập dữ liệu, giúp giảm đáng kể chi phí tinh chỉnh siêu tham số trong thực tế.
+\end{enumerate}
+
+\subsection{Hạn chế và điểm yếu}
+\label{subsec:weaknesses}
+
+\begin{enumerate}
+    \item \textbf{Bắt buộc phải biết trước số cụm $K$ và phụ thuộc vào khởi tạo $K$-means:} Tương tự DEC và IDEC, SDCN yêu cầu xác định trước đúng số lượng cụm $K$ để thiết kế tầng softmax đầu ra của GCN và khởi tạo các tâm cụm $\mu_j$ bằng thuật toán $K$-means trên không gian ẩn $H^{(L)}$ sau tiền huấn luyện. Trong nhiều bài toán thực tế, số cụm không được biết trước; đồng thời, nếu không gian ẩn sau bước tiền huấn luyện AE chưa đủ phân tách, khởi tạo $K$-means kém có thể dẫn đến phân phối đích $P$ lệch ngay từ đầu quá trình tự giám sát.
+
+    \item \textbf{Phụ thuộc nặng vào chất lượng đồ thị đầu vào và sử dụng đồ thị KNN cố định:} Với dữ liệu phi đồ thị, SDCN xây dựng đồ thị KNN \textit{một lần duy nhất} ngay trên không gian đặc trưng gốc chiều cao (thường chịu ảnh hưởng của lời nguyền số chiều và nhiễu đặc trưng) rồi giữ cố định đồ thị này suốt quá trình huấn luyện. Hệ quả thể hiện rất rõ ngay trong kết quả gốc của bài báo trên tập \textit{Reuters}: do đồ thị KNN chứa nhiều cạnh nhiễu nối các văn bản khác chủ đề, đầu ra nhánh GCN (SDCN đạt ACC 77{,}15\%) lại thấp hơn đáng kể so với đầu ra nhánh AE ($\text{SDCN}_Q$ đạt ACC 79{,}30\%). % [TODO_RESULT: Bổ sung bằng chứng từ ablation nhiễu đồ thị của GKhoa và kết quả trên Fashion-MNIST 10k.]
+
+    \item \textbf{Khoảng cách giữa giả định chứng minh lý thuyết và mô hình triển khai thực tế:} Cả Định lý~1 (xấp xỉ điều chuẩn đồ thị bậc hai) và Định lý~2 (giảm over-smoothing) trong Mục~3.5 của bài báo đều được chứng minh dưới bộ giả định lý tưởng hóa mạnh: hàm kích hoạt tuyến tính $\phi(x) = x$, bỏ qua hệ số chệch $\mathbf{b}_e^{(\ell)} = \mathbf{0}$ và đặt ma trận trọng số bằng ma trận đơn vị $\mathbf{W}_g^{(\ell)} = \mathbf{I}$. Trong triển khai thực tế, SDCN sử dụng hàm phi tuyến ReLU cùng các ma trận trọng số $\mathbf{W}_g^{(\ell)}$ được cập nhật tự do qua lan truyền ngược; do đó, các định lý mang ý nghĩa giải thích trực quan nhiều hơn là đảm bảo lý thuyết chặt chẽ cho mô hình phi tuyến thực sự.
+
+    \item \textbf{Sai sót và thiếu sót trong phân tích độ phức tạp ở bài báo gốc:} Trong Mục~3.6 của~\cite{bo2020sdcn}, tác giả biểu diễn độ phức tạp thời gian của bộ tự mã hóa là $O(N d^2 d_1^2 \dots d_L^2)$ và của mô-đun GCN là $O(|\mathcal{E}| d d_1 \dots d_L)$. Cách viết dạng \textit{tích} các kích thước tầng này không chính xác về mặt đại số tuyến tính: mỗi tầng kết nối đầy đủ có chi phí nhân ma trận tỷ lệ với $N d_{\ell-1} d_\ell$, nên độ phức tạp đúng phải là dạng \textit{tổng} các tầng $O\!\left(N \sum_{\ell=1}^{L} d_{\ell-1} d_\ell\right)$ cho AE và $O\!\left(|\mathcal{E}| \sum_{\ell=1}^{L} d_{\ell-1} + N \sum_{\ell=1}^{L} d_{\ell-1} d_\ell\right)$ cho GCN (như nhóm đã phân tích lại chi tiết tại Mục~\ref{sec:method}). Hơn nữa, bài báo hoàn toàn bỏ qua chi phí xây dựng đồ thị KNN ban đầu vốn có độ phức tạp $O(N^2 d)$ khi tính ma trận tương đồng theo cặp --- đây mới là nút thắt cổ chai lớn nhất khi $N$ tăng lên hàng trăm nghìn mẫu.
+
+    \item \textbf{Thiếu minh bạch một số chi tiết thực nghiệm và hạn chế mở rộng quy mô:} Bài báo không nêu rõ giá trị $k$ cụ thể của đồ thị KNN dùng để tạo ra kết quả chính ở Bảng~2, đồng thời ghi kích thước lô (\textit{batch size}) bằng 256 trong khi phép lan truyền GCN cần toàn bộ ma trận kề chuẩn hóa $\hat{A}$ của đồ thị (gây khó khăn cho khả năng tái lập và buộc người cài đặt phải đối chiếu lại cơ chế huấn luyện toàn đồ thị). Việc nạp toàn bộ ma trận đặc trưng $X$ và đồ thị $\hat{A}$ vào bộ nhớ GPU ở mỗi bước cập nhật cũng khiến SDCN khó mở rộng trực tiếp sang các đồ thị quy mô hàng triệu nút.
+\end{enumerate}
+
+\subsection{Các giả định tiềm ẩn và tính hợp lý thực tế}
+\label{subsec:assumptions}
+
+Bảng~\ref{tab:assumptions} tổng hợp các giả định nền tảng ẩn sau thiết kế của SDCN cùng đánh giá tính hợp lý khi triển khai trên dữ liệu thực tế.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Các giả định tiềm ẩn của SDCN và đánh giá tính hợp lý trong thực tế.}
+\label{tab:assumptions}
+\begin{tabularx}{\columnwidth}{@{}p{2.3cm}XX@{}}
+\toprule
+\textbf{Giả định} & \textbf{Cơ chế trong SDCN} & \textbf{Tính hợp lý thực tế} \\
+\midrule
+Tính đồng nhất (\textit{Homophily}) & Lan truyền GCN ép các nút kề hoặc có nhiều hàng xóm chung có biểu diễn gần nhau. & Hợp lý trên mạng trích dẫn (ACM, Cora), nhưng kém hiệu quả trên đồ thị dị nhất (\textit{heterophilic}) hoặc KNN nhiễu. \\
+\addlinespace[3pt]
+Cụm dạng cầu và tương đối cân bằng & Dùng khoảng cách Euclid trong Student-$t$ ($Q$) và chuẩn hóa tần suất cụm $f_j = \sum_i q_{ij}$ trong $P$. & Dễ suy giảm nếu các cụm có hình dạng kéo dài, phi lồi hoặc kích thước các lớp mất cân bằng nghiêm trọng. \\
+\addlinespace[3pt]
+Đặc trưng thô đủ tốt để dựng KNN & Dựng đồ thị KNN cố định trực tiếp từ dữ liệu thô $X$ trước khi học biểu diễn. & Kém tin cậy trên ảnh phức tạp hoặc văn bản thưa chiều cao, nơi khoảng cách Euclid/dot-product trên $X$ nhiều nhiễu. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Hướng phát triển tiếp theo}
+\label{subsec:future_work}
+
+Từ những hạn chế phân tích ở trên, nhóm đề xuất ba hướng mở rộng tiềm năng cho SDCN:
+
+\begin{enumerate}
+    \item \textbf{Học cấu trúc đồ thị động và lọc cạnh nhiễu bằng cơ chế chú ý:} Thay vì giữ cứng đồ thị KNN dựng từ đặc trưng thô $X$, mô hình có thể cập nhật lại đồ thị định kỳ trong không gian biểu diễn ẩn $H^{(L)}$ (đã giảm chiều và khử nhiễu), kết hợp thay tầng GCN đồng nhất bằng cơ chế chú ý đồ thị (\textit{Graph Attention}, tương tự DAEGC~\cite{wang2019daegc}) để tự động giảm trọng số các cạnh nối giữa hai nút khác cụm.
+    \item \textbf{Thay hệ số trộn cố định $\varepsilon$ bằng cổng học được thích nghi (\textit{Learnable Gating}):} Trong SDCN, $\varepsilon = 0{,}5$ đặt đều cho mọi tầng và mọi nút. Việc học trọng số trộn riêng $\varepsilon_i^{(\ell)} \in [0,1]$ cho từng nút hoặc từng tầng cho phép mô hình tự dựa nhiều hơn vào đặc trưng AE khi láng giềng đồ thị nhiễu (như trường hợp Reuters hay ảnh phức tạp) và tăng trọng số GCN khi cấu trúc đồ thị rõ ràng (như ACM, Cora).
+    \item \textbf{Chuyên biệt hóa bộ mã hóa và mở rộng quy mô đồ thị lớn:} Với dữ liệu ảnh phức tạp, thay bộ tự mã hóa kết nối đầy đủ (MLP-AE) bằng bộ tự mã hóa tích chập (CNN-AE) hoặc ViT-AE sẽ trích xuất đặc trưng không gian tốt hơn nhiều so với làm phẳng pixel. Đồng thời, để khắc phục giới hạn bộ nhớ toàn đồ thị và tránh thiên lệch cụm cân bằng của KL-divergence, có thể kết hợp lấy mẫu đồ thị con theo mini-batch (\textit{subgraph sampling}) với mục tiêu học tương phản đồ thị (\textit{contrastive graph clustering}).
+\end{enumerate}

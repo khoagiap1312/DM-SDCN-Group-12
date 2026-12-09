@@ -1,0 +1,95 @@
+% ============================================================================
+% MỤC 2: GIỚI THIỆU (Quân phụ trách - Bản nháp Giai đoạn 1)
+% Đáp ứng Phần A - Mục 3.1 của DE_BAI_SPEC.md:
+%   - Bối cảnh & động lực nghiên cứu (kèm ví dụ trực quan)
+%   - Phân tích >= 2 phương pháp tiền nhiệm (DEC, IDEC, GAE) đủ 3 ý mỗi loại
+%   - Đóng góp chính phân biệt rõ: Lý thuyết, Kỹ thuật, Thực nghiệm
+%   - Lý do chọn phạm vi thực nghiệm cốt lõi (TN1, TN2) & bố cục báo cáo
+% ============================================================================
+
+\section{Giới thiệu}
+\label{sec:introduction}
+
+\subsection{Bối cảnh và động lực nghiên cứu}
+\label{subsec:background}
+
+Phân cụm (\textit{clustering}) là một bài toán cốt lõi của học không giám sát (\textit{unsupervised learning}), nhằm chia tập dữ liệu thành các nhóm sao cho những đối tượng trong cùng một nhóm có mức độ tương đồng cao hơn so với các đối tượng thuộc nhóm khác~\cite{hartigan1979kmeans, ng2002spectral}. Trong kỷ nguyên dữ liệu lớn, các thuật toán phân cụm truyền thống như $K$-means thường gặp khó khăn khi làm việc trực tiếp trên dữ liệu chiều cao, phi tuyến (ví dụ: ảnh số, văn bản thưa hoặc tín hiệu cảm biến). Sự phát triển của học sâu (\textit{deep learning}) đã mở ra hướng nghiên cứu \textit{phân cụm sâu} (\textit{deep clustering}), với tư tưởng chủ đạo là kết hợp khả năng học biểu diễn (\textit{representation learning}) mạnh mẽ của mạng nơ-ron sâu --- tiêu biểu là bộ tự mã hóa (\textit{Autoencoder} -- AE)~\cite{hinton2006autoencoder} --- với mục tiêu tối ưu hóa độ gắn kết cụm.
+
+Tuy nhiên, phần lớn các mô hình phân cụm sâu dựa trên mạng nơ-ron truyền thống chỉ khai thác \textit{đặc trưng nội tại của từng mẫu dữ liệu riêng lẻ}, mà bỏ qua \textit{thông tin cấu trúc} (\textit{structural information}) thể hiện mối quan hệ tiềm ẩn giữa các mẫu. Để thấy rõ tầm quan trọng của cấu trúc dữ liệu, hãy xét hai ví dụ thực tế trực quan:
+\begin{itemize}
+    \item \textbf{Phân nhóm bài báo khoa học:} Một bài báo ngắn hoặc sử dụng từ khóa không phổ biến có thể khó xác định đúng lĩnh vực nếu chỉ nhìn vào vector túi từ (\textit{bag-of-words}) của riêng nó. Ngược lại, nếu xét thêm mạng lưới trích dẫn hoặc đồng tác giả, bài báo đó thường liên kết trực tiếp với các công trình cùng chuyên ngành (cấu trúc bậc một -- \textit{first-order structure}), hoặc cùng chia sẻ nhiều tài liệu tham khảo chung với các bài báo khác dù không trích dẫn nhau trực tiếp (cấu trúc bậc hai -- \textit{second-order structure}).
+    \item \textbf{Phân cụm ảnh chữ số viết tay hoặc sản phẩm thời trang:} Hai hình ảnh có thể khác nhau đáng kể ở mức điểm ảnh do góc nghiêng hay nét vẽ, nhưng chúng vẫn nằm trên cùng một đa tạp (\textit{manifold}) dữ liệu nếu kết nối thông qua chuỗi các ảnh láng giềng gần nhất (\textit{K-Nearest Neighbor} -- KNN).
+\end{itemize}
+
+Mặc dù tầm quan trọng của cấu trúc đồ thị đã được khẳng định trong phân cụm phổ (\textit{spectral clustering})~\cite{ng2002spectral} và các mạng tích chập đồ thị (\textit{Graph Convolutional Network} -- GCN)~\cite{kipf2017gcn}, việc tích hợp tường minh cấu trúc dữ liệu vào phân cụm sâu vẫn phải đối mặt với hai câu hỏi nền tảng mà Bo và cộng sự đặt ra trong bài báo \textit{Structural Deep Clustering Network} (SDCN)~\cite{bo2020sdcn}:
+\begin{enumerate}
+    \item \textbf{Nên khai thác loại thông tin cấu trúc nào?} Trong thực tế, đồ thị quan hệ giữa các mẫu thường rất thưa; chỉ dựa vào kết nối trực tiếp bậc một là chưa đủ. Mô hình cần tận dụng được cả cấu trúc bậc cao (\textit{high-order structure}, nhiều bước nhảy trên đồ thị) mà không rơi vào hiện tượng \textit{làm mịn quá mức} (\textit{over-smoothing}) --- tình trạng biểu diễn của các nút trở nên giống nhau khi chồng nhiều tầng GCN~\cite{li2018oversmoothing}.
+    \item \textbf{Kết hợp thông tin cấu trúc với mạng sâu như thế nào?} Một bộ tự mã hóa nhiều tầng học các mức biểu diễn ẩn khác nhau ở từng tầng. Làm thế nào để kết nối hài hòa giữa các tầng biểu diễn đặc trưng của AE với các tầng lan truyền cấu trúc của GCN và huấn luyện cả hai mạng thống nhất theo kiểu đầu-cuối (\textit{end-to-end}) cho bài toán phân cụm không giám sát?
+\end{enumerate}
+
+\subsection{Phân tích hạn chế của các phương pháp tiền nhiệm}
+\label{subsec:prior_work}
+
+Trước khi SDCN ra đời, các phương pháp phân cụm sâu chia thành hai nhánh tương đối tách biệt: nhánh dựa trên bộ tự mã hóa (tiêu biểu là DEC, IDEC) và nhánh dựa trên mạng đồ thị (tiêu biểu là GAE). Bảng~\ref{tab:prior_comparison} tóm tắt điểm khác biệt giữa ba phương pháp tiền nhiệm tiêu biểu này và SDCN.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{So sánh tổng quan giữa các phương pháp tiền nhiệm (DEC, IDEC, GAE) và SDCN.}
+\label{tab:prior_comparison}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Phương pháp} & \textbf{Đặc trưng mẫu} & \textbf{Cấu trúc đồ thị} & \textbf{Mục tiêu} \\
+\midrule
+DEC~\cite{xie2016dec}           & Có (bỏ decoder)  & Không             & $\mathrm{KL}(P \| Q)$ \\
+IDEC~\cite{guo2017idec}         & Có (giữ decoder) & Không             & $\mathcal{L}_{res} + \mathrm{KL}(P \| Q)$ \\
+GAE~\cite{kipf2016gae}          & Qua GCN encoder  & Có (tái tạo $A$)  & 2 bước ($K$-means) \\
+\textbf{SDCN}~\cite{bo2020sdcn} & \textbf{AE đa tầng} & \textbf{GCN đa bậc} & \textbf{Tự giám sát kép} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Deep Embedded Clustering (DEC)}
+\begin{itemize}
+    \item \textbf{Ý tưởng cốt lõi:} DEC~\cite{xie2016dec} tiền huấn luyện (\textit{pretrain}) một bộ tự mã hóa để thu được không gian biểu diễn ẩn ban đầu, sau đó loại bỏ phần giải mã (\textit{decoder}) và chỉ giữ lại bộ mã hóa (\textit{encoder}). Ở giai đoạn tinh chỉnh, DEC dùng phân phối Student-$t$ để tính xác suất gán mềm $Q$ giữa mỗi điểm dữ liệu và các tâm cụm, tạo phân phối đích $P$ có độ tự tin cao hơn, rồi tối thiểu hóa độ phân kỳ Kullback--Leibler (KL-divergence) $\mathrm{KL}(P \| Q)$ nhằm kéo các điểm lại gần tâm cụm.
+    \item \textbf{Hạn chế mà SDCN khắc phục:} Thứ nhất, DEC hoàn toàn bỏ qua cấu trúc quan hệ giữa các mẫu dữ liệu trong quá trình học biểu diễn. Thứ hai, việc loại bỏ decoder khi tinh chỉnh khiến không gian ẩn dễ bị bóp méo, làm mất cấu trúc cục bộ của dữ liệu gốc.
+    \item \textbf{Bất cập trong thực tế:} Trên các tập dữ liệu có ranh giới cụm mờ nhạt hoặc dữ liệu dạng mạng (như mạng trích dẫn), việc thiếu thông tin láng giềng khiến những mẫu có đặc trưng yếu dễ bị gán nhầm cụm; đồng thời, nếu khởi tạo tâm cụm ban đầu chưa tốt, quá trình tự giám sát của DEC có thể khuếch đại sai lệch mà không có ràng buộc tái tạo để kìm giữ.
+\end{itemize}
+
+\subsubsection{Improved Deep Embedded Clustering (IDEC)}
+\begin{itemize}
+    \item \textbf{Ý tưởng cốt lõi:} IDEC~\cite{guo2017idec} kế thừa trực tiếp khung huấn luyện của DEC nhưng giữ lại hoàn toàn bộ giải mã và cộng thêm hàm mất mát tái tạo (\textit{reconstruction loss}) $\mathcal{L}_{res}$ vào hàm mục tiêu phân cụm. Nhờ vậy, không gian biểu diễn ẩn vừa tối ưu độ gắn kết cụm vừa bảo toàn được cấu trúc cục bộ của dữ liệu đầu vào.
+    \item \textbf{Hạn chế mà SDCN khắc phục:} Dù khắc phục được nhược điểm bóp méo không gian đặc trưng của DEC, IDEC vẫn chỉ học biểu diễn độc lập trên từng mẫu dữ liệu và hoàn toàn không mô hình hóa cấu trúc đồ thị (bậc một hay bậc cao) giữa các mẫu.
+    \item \textbf{Bất cập trong thực tế:} Khi áp dụng lên các bài toán có thông tin liên kết rõ rệt (như mạng trích dẫn học thuật ACM, DBLP, Citeseer) hoặc dữ liệu nằm trên đa tạp phức tạp, IDEC không tận dụng được nguồn tri thức cấu trúc quý giá này, dẫn đến hiệu năng phân cụm bị giới hạn rõ rệt so với các phương pháp có nhận thức cấu trúc.
+\end{itemize}
+
+\subsubsection{Graph Autoencoder (GAE)}
+\begin{itemize}
+    \item \textbf{Ý tưởng cốt lõi:} GAE~\cite{kipf2016gae} sử dụng một bộ mã hóa GCN (thường gồm 2 tầng) để kết hợp đặc trưng nút với ma trận kề $A$, tạo ra vector nhúng cho từng nút, sau đó dùng bộ giải mã tích vô hướng (\textit{inner-product decoder}) để tái tạo lại ma trận kề $A$. Sau khi huấn luyện xong biểu diễn nút, GAE áp dụng thuật toán phân cụm truyền thống như $K$-means lên không gian nhúng để thu nhãn cụm.
+    \item \textbf{Hạn chế mà SDCN khắc phục:} GAE tồn tại ba điểm yếu lớn: (i) mục tiêu huấn luyện chỉ tập trung tái tạo ma trận kề, tách rời hoàn toàn với mục tiêu phân cụm (quy trình hai bước, không end-to-end); (ii) quá phụ thuộc vào cấu trúc đồ thị mà ít giữ lại đặc trưng nội tại gốc của từng mẫu; và (iii) dễ gặp hiện tượng over-smoothing nếu tăng số tầng GCN để thu nhận cấu trúc bậc cao hơn.
+    \item \textbf{Bất cập trong thực tế:} Với dữ liệu phi đồ thị phải dựng đồ thị KNN xấp xỉ (như tập văn bản Reuters hay ảnh USPS), đồ thị thường chứa nhiều cạnh nhiễu nối các mẫu khác lớp; khi đó, GAE suy giảm hiệu năng nghiêm trọng. Ngay cả trên đồ thị thật có cộng đồng chồng lấn, việc chỉ tối ưu tái tạo cạnh cũng không đảm bảo các cụm tách biệt tốt trong không gian nhúng.
+\end{itemize}
+
+\subsection{Đóng góp chính của bài báo}
+\label{subsec:contributions}
+
+Theo cách hiểu và hệ thống hóa của nhóm, các đóng góp của Bo và cộng sự trong~\cite{bo2020sdcn} có thể phân tách thành ba phương diện rõ ràng:
+
+\begin{itemize}
+    \item \textbf{Đóng góp lý thuyết:} Bài báo xây dựng cơ sở toán học giải thích cơ chế tương hỗ giữa bộ tự mã hóa và GCN thông qua hai định lý. Cụ thể, Định lý~1 chứng minh tầng tích chập đồ thị đóng vai trò như một phép điều chuẩn đồ thị bậc hai xấp xỉ (\textit{approximate second-order graph regularization}) cho biểu diễn học từ DNN; Định lý~2 chứng minh biểu diễn cuối của SDCN tương đương tổng hợp có trọng số của các biểu diễn ở nhiều bậc cấu trúc khác nhau, qua đó lý giải vì sao toán tử truyền dẫn giúp giảm thiểu hiệu quả hiện tượng over-smoothing của GCN sâu.
+    \item \textbf{Đóng góp kỹ thuật:} Bài báo đề xuất kiến trúc SDCN thống nhất hai mô-đun có bản chất khác nhau (AE và GCN) thông qua hai thiết kế then chốt: (i) \textit{toán tử truyền dẫn} (\textit{delivery operator}) trộn biểu diễn từng tầng $H^{(\ell)}$ của AE vào tầng GCN tương ứng $Z^{(\ell)}$ theo hệ số cân bằng $\varepsilon$; và (ii) \textit{mô-đun tự giám sát kép} (\textit{dual self-supervised module}) sử dụng chung một phân phối đích $P$ (tính từ phân phối mềm $Q$ của AE) để đồng thời dẫn dắt cả nhánh AE qua $\mathrm{KL}(P \| Q)$ và nhánh GCN qua $\mathrm{KL}(P \| Z)$, cho phép huấn luyện toàn bộ mô hình theo cơ chế đầu-cuối.
+    \item \textbf{Đóng góp thực nghiệm:} Tác giả kiểm chứng SDCN trên sáu tập dữ liệu thực tế đa dạng (ba tập phi đồ thị dựng đồ thị KNN: USPS, HHAR, Reuters; và ba tập đồ thị tự nhiên: ACM, DBLP, Citeseer) trên bốn độ đo (ACC, NMI, ARI, macro-F1). Kết quả báo cáo cho thấy SDCN (hoặc biến thể $\text{SDCN}_Q$) vượt trội các phương pháp nền, đạt mức tăng trung bình 6\% về ACC, 17\% về NMI và 28\% về ARI so với baseline tốt nhất; đồng thời cung cấp các phân tích về biến thể kiến trúc, độ sâu tầng lan truyền, hệ số $\varepsilon$, độ nhạy với $K$ và quá trình hội tụ.
+\end{itemize}
+
+\subsection{Phạm vi tái hiện và bố cục báo cáo}
+\label{subsec:scope}
+
+Do hạn chế về thời gian và tài nguyên tính toán khi lặp lại 10 lần chạy trên nhiều cấu hình, nhóm lựa chọn \textbf{phạm vi tái hiện cốt lõi} gồm hai thực nghiệm trọng tâm nhất của bài báo:
+\begin{enumerate}
+    \item \textbf{Thực nghiệm 1 (TN1 -- Tái hiện Bảng~2):} So sánh hiệu năng chính của SDCN, $\text{SDCN}_Q$ với các phương pháp nền tự cài đặt ($K$-means, AE+$K$-means, DEC, IDEC) trên đầy đủ cả 6 tập dữ liệu (trung bình $\pm$ độ lệch chuẩn qua 10 lần chạy), nhằm kiểm chứng trực tiếp khẳng định trung tâm của bài báo.
+    \item \textbf{Thực nghiệm 2 (TN2 -- Tái hiện Hình~2 và Bảng~3):} Kiểm chứng vai trò của toán tử truyền dẫn và mô-đun GCN (so sánh SDCN với SDCN-w/o và SDCN-MLP), cũng như ảnh hưởng của số tầng lan truyền $L \in \{1, 2, 3, 4\}$ trên các tập đồ thị gốc --- hai thí nghiệm trực tiếp xác thực đóng góp lý thuyết về giảm over-smoothing.
+\end{enumerate}
+Phần còn lại được thay thế bằng các \textbf{thực nghiệm loại bỏ thành phần (ablation study) tự thiết kế} (khảo sát các thành phần hàm mất mát $\alpha, \beta$, vai trò tiền huấn luyện AE, và ảnh hưởng của cách xây dựng/nhiễu đồ thị) cùng \textbf{đánh giá khả năng tổng quát hóa trên hai tập dữ liệu mới} không có trong bài báo gốc: \textit{Cora} (đại diện cho dữ liệu đồ thị tự nhiên) và \textit{Fashion-MNIST 10k} (đại diện cho dữ liệu ảnh phi đồ thị dựng KNN).
+
+Phần tiếp theo của báo cáo được tổ chức như sau: Mục~\ref{sec:method} trình bày chi tiết ký hiệu, kiến trúc, cơ sở lý thuyết và độ phức tạp của SDCN; Mục~\ref{sec:critique} đưa ra đánh giá phê bình độc lập của nhóm; Mục~\ref{sec:experiments} báo cáo toàn bộ kết quả tái hiện, phân tích sai lệch, ablation tự thiết kế và thực nghiệm dữ liệu mới; cuối cùng, Mục~\ref{sec:conclusion} tổng kết các phát hiện chính và hướng phát triển tiếp theo.
