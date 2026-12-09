@@ -7,16 +7,17 @@ thực nghiệm và báo cáo các thí nghiệm của nhóm về SDCN.
 
 | Thành viên | MSSV | Phụ trách |
 | --- | --- | --- |
-| Giáp Đăng Khoa (GKhoa) | 24127186 | Dữ liệu, baseline, repository, W&B, ablation đồ thị |
-| [Họ tên NKhoa] | [MSSV] | Thuật toán lõi (`model.py`, `train.py`), ablation loss |
-| [Họ tên Quân] | [MSSV] | Thực nghiệm chính, dữ liệu mới, báo cáo IEEE |
+| Giáp Đăng Khoa | 24127186 | Dữ liệu, baseline, repository, W&B, ablation đồ thị |
+| Nguyễn Hoàng Đăng Khoa | 24127187 | Thuật toán lõi (`model.py`, `train.py`), ablation loss |
+| Trần Ngọc Quân | 24127518 | Thực nghiệm chính, dữ liệu mới, báo cáo IEEE |
 
 ## Môi trường và nguyên tắc
 
 - Toàn bộ thực nghiệm chạy trên **Google Colab với GPU T4**, sử dụng notebook
   `.ipynb`. Không sử dụng marimo hoặc Molab.
-- Theo dõi thực nghiệm bằng Weights & Biases (W&B); project W&B sẽ được công
-  khai. Không lưu API key hoặc thông tin xác thực trong repository.
+- Theo dõi thực nghiệm bằng Weights & Biases (W&B) tại project công khai
+  [`dm-sdcn-group-12`](https://wandb.ai/khoagiap1312-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/dm-sdcn-group-12).
+  Không lưu API key hoặc thông tin xác thực trong repository.
 - Python >= 3.9. Các thư viện dự kiến được liệt kê trong
   [`requirements.txt`](requirements.txt).
 - Các hàm và lớp quan trọng cần có type hints và Google-style docstring gồm mục
@@ -55,8 +56,63 @@ pip install -r requirements.txt
 ```
 
 Lưu API key W&B trong Colab Secrets (ví dụ `WANDB_API_KEY`), không ghi trực tiếp
-vào notebook. Dữ liệu tải về nên được lưu trong runtime hoặc Google Drive, không
-commit vào `data/`.
+vào notebook. Hàm `src.utils.init_wandb()` tự động đọc key từ Colab Secrets hoặc
+biến môi trường. Dữ liệu tải về nên được lưu trong runtime hoặc Google Drive,
+không commit vào `data/`.
+
+## Dữ liệu và kiểm tra toàn vẹn (SHA-256)
+
+Sáu tập dữ liệu benchmark gốc (`USPS`, `HHAR`, `Reuters`, `ACM`, `DBLP`,
+`Citeseer`) được trích xuất từ nguồn Google Drive trong repository của tác giả
+SDCN (`bdy9527/SDCN`, chỉ lấy dữ liệu thô dạng `.txt`, loại bỏ mã nguồn và
+trọng số pretrain `.pkl`). Để tránh hỏng link và tải nhanh trên Google Colab,
+nhóm sao lưu bản dữ liệu sạch tại Hugging Face Dataset công khai:
+
+- **Hugging Face mirror:** [`gikey1312/sdcn-datasets`](https://huggingface.co/datasets/gikey1312/sdcn-datasets) (`sdcn_datasets.zip`, 26.38 MB)
+- **Tự động tải và kiểm tra SHA-256:** `src.data.load_dataset(name)` tự tải về
+  `data/raw/`, kiểm tra SHA-256, chuẩn hóa nhãn về `0..K-1`, dựng đồ thị KNN
+  (cho `usps`, `hhar`, `reut`) và chuẩn hóa thưa `D~^{-1/2}(A+I)D~^{-1/2}`.
+- **Lưu ý thực tế từ dữ liệu gốc:** `dblp.txt` có 4.057 mẫu (bài báo in 4.058),
+  `usps.txt` nằm trong `[0, 1]` (bài báo ghi `[0, 2]`), và nhãn gốc của `hhar`,
+  `cite` đánh số `1..6` (được tự động ánh xạ về `0..5` trong `load_dataset`).
+
+### Mã kiểm tra SHA-256
+
+| File | Vai trò | SHA-256 |
+| --- | --- | --- |
+| `sdcn_datasets.zip` | Bản nén sạch 15 file `.txt` trên Hugging Face | `452c32f9b9e72f0ceeca86f6b60a16a6b7a5c17f67e76335c281636ad47130bf` |
+| `data.zip` | File gốc từ Drive tác giả (chỉ trích `.txt`) | `d265ee9647ee4a3db60daf1b6dcd77a21f046416b8c3842299e02b3f61f80cc9` |
+| `graph.zip` | File gốc từ Drive tác giả (chỉ trích 3 đồ thị gốc) | `08c43c0320a6f1eff9690a1780029916e230304a7f19fc2109bd5a0dcbf2b1c7` |
+
+<details>
+<summary>SHA-256 của 15 file dữ liệu <code>.txt</code> trong <code>sdcn_datasets.zip</code></summary>
+
+| File | SHA-256 |
+| --- | --- |
+| `acm.txt` | `d17f923ab9ba3cd3e835441075095603bafd5db2b5a1171c0d8a81e4de265659` |
+| `acm_graph.txt` | `54529a64f7b2cd373b3cee450afec900bcf34de3dfb87fe436552efe48b15c87` |
+| `acm_label.txt` | `a1637c25de4e946d027f131cc02a2f8cae268ac8488fc12fa22e9b275603ead3` |
+| `cite.txt` | `63f67dcf8ee7879507c4469208c4e5cd63e52f2920b0f7809dcee2f325471d8d` |
+| `cite_graph.txt` | `29da9311f1b3060f564263ca6f15e98af459b45f13bee0a6979beb4c41ba6494` |
+| `cite_label.txt` | `877820efe71f99632dffc43a74503ec84e26ad08c1f6df8bc7ae0ed7554c6cd5` |
+| `dblp.txt` | `db75502016b31ecf792b4361c106f3513284ec2f8ee66c3ce68fbd0c9ec839ee` |
+| `dblp_graph.txt` | `cadb495a8810b48866ee9a2c92b2b10a7137406476c94eb4ebee642f268df984` |
+| `dblp_label.txt` | `31c369e801d7c6891b2d7b31d4c1f2718d69aca498d23a8c48945061fcdc0da6` |
+| `hhar.txt` | `1f44a43b170b74cdee097ea75b1d6bd98fd9b7663b0d4dad44eee37b38874a25` |
+| `hhar_label.txt` | `5a88e22e6aa7fc975dedf551eb32cf394f3181ebaa921567f85e6b09b8a8df67` |
+| `reut.txt` | `d3fa345c92e9b4798a25edfd764acfe9a13b9e6da8dfb06ffa5e99c477f3c488` |
+| `reut_label.txt` | `389bb6aecf89a54552336b3b6fe41477fd16ce06848761d173f8b691a6a92874` |
+| `usps.txt` | `83c2fdd51886bf23ac4861e33204b3ba5e2363f57c4109b39febbbf64c45212a` |
+| `usps_label.txt` | `40e1e201b590cff58953314463591499f72831426073a77483fee648b9c98e91` |
+
+</details>
+
+## Kiểm thử nhanh
+
+```bash
+python -m tests.test_pretrain
+python -m tests.test_data
+```
 
 ## Các thư mục chính
 
