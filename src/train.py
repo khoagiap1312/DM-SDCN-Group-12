@@ -7,9 +7,95 @@ from __future__ import annotations  # "X | Y" hints on Python 3.9
 
 import numpy as np
 import torch
+from sklearn.cluster import KMeans
 from torch import Tensor
+from torch.nn import functional as F
 
-from .model import AutoEncoder, reconstruction_loss
+from .model import SDCN, AutoEncoder, reconstruction_loss
+
+
+def target_distribution(q: Tensor) -> Tensor:
+    """Sharpened target distribution P (paper Eq. 12).
+
+    Args:
+        q: Soft assignments of shape (N, K).
+
+    Returns:
+        P of shape (N, K), detached from the graph of q.
+    """
+    q = q.detach()
+    weight = q.pow(2) / q.sum(0)
+    return weight / weight.sum(1, keepdim=True)
+
+
+def train_sdcn(
+    model: SDCN,
+    x: np.ndarray | Tensor,
+    adj: Tensor,
+    alpha: float = 0.1,
+    beta: float = 0.01,
+    epochs: int = 200,
+    lr: float = 1e-3,
+    device: str | None = None,
+) -> dict:
+    """Train SDCN full batch (paper Algorithm 1, Eq. 15).
+
+    `model.ae` should already be pretrained with `pretrain_ae`. The centres are
+    initialised here with K-means (20 restarts) on its latent codes.
+
+    Args:
+        model: SDCN, updated in place.
+        x: Dense features of shape (N, d).
+        adj: Normalised sparse adjacency (N, N).
+        alpha: Weight of KL(P||Q).
+        beta: Weight of KL(P||Z).
+        epochs: Full-graph updates (paper: 200 for KNN graphs, 50 otherwise).
+        lr: Adam learning rate.
+        device: Torch device; defaults to CUDA when available.
+
+    Returns:
+        "pred_z" (SDCN labels) and "pred_q" (SDCN_Q labels) as numpy arrays,
+        and "history", one dict of losses per epoch.
+    """
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    x = torch.as_tensor(x, dtype=torch.float32, device=device)
+    adj = adj.to(device)
+    model.to(device)
+
+    with torch.no_grad():
+        latent = model.ae(x)[1][-1]
+        # drawn from torch's generator, so torch.manual_seed fixes K-means too
+        seed = int(torch.randint(2**31 - 1, (1,)))
+        kmeans = KMeans(len(model.mu), n_init=20, random_state=seed)
+        kmeans.fit(latent.cpu().numpy())
+        model.mu.copy_(torch.as_tensor(kmeans.cluster_centers_))
+
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    history = []
+    model.train()
+    for _ in range(epochs):
+        x_hat, q, z = model(x, adj)
+        p = target_distribution(q)
+        res = reconstruction_loss(x, x_hat)
+        # "batchmean": summed over clusters, averaged over samples, like Eq. 5
+        clu = F.kl_div(q.clamp_min(1e-12).log(), p, reduction="batchmean")
+        gcn = F.kl_div(z.clamp_min(1e-12).log(), p, reduction="batchmean")
+        loss = res + alpha * clu + beta * gcn
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+        history.append(
+            {"loss": loss.item(), "res": res.item(), "clu": clu.item(), "gcn": gcn.item()}
+        )
+
+    model.eval()
+    with torch.no_grad():
+        _, q, z = model(x, adj)
+    return {
+        "pred_z": z.argmax(1).cpu().numpy(),
+        "pred_q": q.argmax(1).cpu().numpy(),
+        "history": history,
+    }
 
 
 def pretrain_ae(
