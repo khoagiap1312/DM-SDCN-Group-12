@@ -1,0 +1,65 @@
+% ============================================================================
+% MỤC 5 (PHẦN B): ĐÁNH GIÁ TRÊN TẬP DỮ LIỆU MỚI (Quân phụ trách)
+% Khung mô tả + bảng biểu chuẩn IEEE. Số liệu thực nghiệm sẽ điền sau khi
+% chạy xong notebooks/03_new_dataset.ipynb ở Giai đoạn 3.
+% ============================================================================
+
+\subsection{Đánh giá trên tập dữ liệu mới (Cora và Fashion-MNIST 10k)}
+\label{subsec:new_datasets}
+
+Nhằm kiểm chứng khả năng tổng quát hóa của SDCN ngoài sáu tập dữ liệu được báo cáo trong bài báo gốc~\cite{bo2020sdcn}, nhóm tiến hành đánh giá mô hình trên hai tập dữ liệu mới đại diện cho hai chế độ đầu vào khác nhau (Bảng~\ref{tab:new_datasets_stats}):
+
+\begin{itemize}
+    \item \textbf{Cora (dữ liệu đồ thị tự nhiên):} Tập mạng trích dẫn gồm 2.708 bài báo khoa học thuộc 7 lĩnh vực máy học, mỗi bài báo được biểu diễn bằng vector túi từ nhị phân 1.433 chiều và liên kết với nhau qua các cạnh trích dẫn. So với ACM (3 lớp) và DBLP (4 lớp), Cora có số lớp nhiều hơn và đồ thị thưa hơn, phù hợp để kiểm tra độ ổn định của nhánh GCN trên cấu trúc cộng đồng mịn hơn. Trong tiền xử lý, đồ thị được chuyển thành vô hướng, loại bỏ cạnh trùng và chuẩn hóa đối xứng $\hat{A} = \tilde{D}^{-\frac{1}{2}} \tilde{A} \tilde{D}^{-\frac{1}{2}}$.
+    \item \textbf{Fashion-MNIST 10k (dữ liệu phi đồ thị dựng KNN):} Tập ảnh trang phục xám kích thước $28 \times 28$ (784 chiều) gồm 10 lớp. Để tương đồng về quy mô với USPS (9.298 mẫu) và Reuters (10.000 mẫu), nhóm thực hiện lấy mẫu phân tầng (\textit{stratified sampling}) cố định \texttt{random\_state} để rút đúng 10.000 ảnh (1.000 ảnh mỗi lớp), chuẩn hóa giá trị điểm ảnh và dựng đồ thị KNN bằng hạt nhân nhiệt (\textit{Heat Kernel}). So với chữ số viết tay USPS, các lớp trang phục trong Fashion-MNIST (như \textit{Shirt}, \textit{T-shirt/top}, \textit{Pullover}, \textit{Coat}) có sự chồng lấn thị giác lớn hơn nhiều, tạo phép thử khó cho cơ chế dựng đồ thị KNN cố định của SDCN.
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Thống kê hai tập dữ liệu mới dùng để đánh giá khả năng tổng quát hóa.}
+\label{tab:new_datasets_stats}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Loại} & \textbf{Số mẫu} & \textbf{Số lớp} & \textbf{Số chiều} & \textbf{Đồ thị} \\
+\midrule
+Cora              & Đồ thị & 2.708  & 7  & 1.433 & Có sẵn \\
+Fashion-MNIST 10k & Ảnh    & 10.000 & 10 & 784   & KNN (Heat) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Kết quả phân cụm trên hai tập dữ liệu mới (trung bình $\pm$ độ lệch chuẩn qua các lần chạy với seed cố định).}
+\label{tab:new_datasets_results}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Tập} & \textbf{Phương pháp} & \textbf{ACC} & \textbf{NMI} & \textbf{ARI} & \textbf{F1} \\
+\midrule
+\multirow{6}{*}{Cora}
+ & $K$-means     & -- & -- & -- & -- \\
+ & AE+$K$-means  & -- & -- & -- & -- \\
+ & DEC           & -- & -- & -- & -- \\
+ & IDEC          & -- & -- & -- & -- \\
+ & $\text{SDCN}_Q$ & -- & -- & -- & -- \\
+ & \textbf{SDCN} & -- & -- & -- & -- \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{Fashion-\\MNIST 10k}}
+ & $K$-means     & -- & -- & -- & -- \\
+ & AE+$K$-means  & -- & -- & -- & -- \\
+ & DEC           & -- & -- & -- & -- \\
+ & IDEC          & -- & -- & -- & -- \\
+ & $\text{SDCN}_Q$ & -- & -- & -- & -- \\
+ & \textbf{SDCN} & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% TODO (Quân - Giai đoạn 3 & 4):
+% 1. Điền số liệu thật từ notebooks/03_new_dataset.ipynb (và W&B) vào Bảng~\ref{tab:new_datasets_results}.
+% 2. Chèn hình trực quan hóa tự vẽ (t-SNE không gian ẩn H^(L) / Z hoặc ma trận nhầm lẫn) từ thư mục figures/.
+% 3. Viết đoạn phân tích kết quả đối chiếu giữa Cora (đồ thị thật) và Fashion-MNIST 10k (đồ thị KNN trên ảnh phức tạp), kiểm chứng xem trên Fashion-MNIST có xuất hiện hiện tượng nhiễu KNN làm SDCN gần hoặc thấp hơn SDCN_Q như Reuters hay không, kèm đánh giá Silhouette Score.

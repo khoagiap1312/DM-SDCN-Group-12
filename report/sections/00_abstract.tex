@@ -1,0 +1,13 @@
+% ============================================================================
+% MỤC 1: TÓM TẮT (Quân hoàn thiện số liệu ở Giai đoạn 4, dài khoảng nửa trang)
+% ============================================================================
+\begin{abstract}
+Phân cụm sâu (\textit{deep clustering}) kết hợp năng lực học biểu diễn của mạng nơ-ron sâu với mục tiêu phân cụm, nhưng các phương pháp dựa trên bộ tự mã hóa (\textit{Autoencoder} -- AE) thường bỏ qua cấu trúc quan hệ giữa các mẫu dữ liệu. Báo cáo này phân tích lý thuyết, đánh giá phê bình và tái hiện thực nghiệm đối với \textit{Mạng Phân cụm Sâu có Cấu trúc} (Structural Deep Clustering Network -- SDCN) do Bo và cộng sự đề xuất tại hội nghị WWW~2020~\cite{bo2020sdcn}, một kiến trúc kết hợp AE và Mạng Tích chập Đồ thị (\textit{Graph Convolutional Network} -- GCN) thông qua toán tử truyền dẫn (\textit{delivery operator}) và cơ chế tự giám sát kép (\textit{dual self-supervised module}).
+
+Nhóm tự cài đặt lại hoàn chỉnh SDCN cùng các phương pháp nền ($K$-means, AE+$K$-means, DEC, IDEC) từ đầu bằng PyTorch và tiến hành tái hiện phạm vi cốt lõi gồm: (i) so sánh hiệu năng chính trên cả sáu tập dữ liệu gốc (USPS, HHAR, Reuters, ACM, DBLP, Citeseer) qua 10 lần chạy; (ii) phân tích biến thể kiến trúc (SDCN-w/o, SDCN-MLP) và ảnh hưởng số tầng lan truyền $L \in \{1,\dots,4\}$; (iii) các thực nghiệm loại bỏ thành phần (\textit{ablation study}) tự thiết kế về hàm mất mát và chất lượng đồ thị; và (iv) đánh giá khả năng tổng quát hóa trên hai tập dữ liệu mới là \textit{Cora} và \textit{Fashion-MNIST 10k}.
+% TODO (Giai đoạn 4 - Quân): Bổ sung 2-3 câu tóm tắt số liệu định lượng nổi bật sau khi chạy xong toàn bộ thực nghiệm (độ lệch tương đối so với bài báo, insight chính từ ablation và kết quả trên Cora / Fashion-MNIST 10k).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Phân cụm sâu (Deep Clustering), Mạng Tích chập Đồ thị (Graph Convolutional Network), Bộ tự mã hóa (Autoencoder), Học tự giám sát (Self-Supervised Learning), SDCN.
+\end{IEEEkeywords}

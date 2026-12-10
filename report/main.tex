@@ -1,0 +1,82 @@
+% !TeX program = pdflatex
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% Template version as of 6/27/2024 (Adapted for Vietnamese)
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[english,vietnamese]{babel}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+\floatname{algorithm}{Thuật toán}
+\newtheorem{definition}{Định nghĩa}
+\newtheorem{theorem}{Định lý}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\addto\captionsvietnamese{%
+  \renewcommand{\figurename}{Hình}%
+  \renewcommand{\tablename}{Bảng}%
+  \renewcommand{\refname}{Tài liệu tham khảo}%
+}
+
+% ============================================================================
+% THÔNG TIN TIÊU ĐỀ & NHÓM TÁC GIẢ
+% ============================================================================
+\title{Phân tích và Tái hiện Thực nghiệm Mạng Phân cụm Sâu có Cấu trúc (SDCN)}
+
+\author{
+\IEEEauthorblockN{Giáp Đăng Khoa}
+\IEEEauthorblockA{MSSV: 24127186}
+\and
+\IEEEauthorblockN{Trần Ngọc Quân}
+\IEEEauthorblockA{MSSV: 24127518}
+\and
+\IEEEauthorblockN{Nguyễn Hoàng Đăng Khoa}
+\IEEEauthorblockA{MSSV: [MSSV NKhoa]}
+}
+
+\begin{document}
+
+\maketitle
+
+% --- MỤC 1: TÓM TẮT (~nửa trang) ---
+\input{sections/00_abstract}
+
+% --- MỤC 2: GIỚI THIỆU (Bối cảnh, tiền nhiệm, đóng góp, phạm vi) ---
+\input{sections/01_introduction}
+
+% --- MỤC 3: PHƯƠNG PHÁP (NKhoa phụ trách) ---
+\input{sections/02_method}
+
+% --- MỤC 4: PHÂN TÍCH PHÊ BÌNH BÀI BÁO (Quân phụ trách) ---
+\input{sections/03_critique}
+
+% --- MỤC 5: THỰC NGHIỆM (GKhoa: TN1, TN2, Sai lệch, Ablation; Quân: Dữ liệu mới) ---
+\section{Thực nghiệm}
+\label{sec:experiments}
+\input{sections/04a_experiments}
+\input{sections/04b_new_dataset}
+
+% --- MỤC 6: KẾT LUẬN (Quân phụ trách) ---
+\input{sections/05_conclusion}
+
+% --- MỤC 7: TÀI LIỆU THAM KHẢO ---
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
