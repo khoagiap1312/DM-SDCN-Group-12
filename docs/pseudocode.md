@@ -100,6 +100,8 @@ SDCN_Q lấy nhãn từ argmaxⱼ qᵢⱼ.
 ## Kết quả so sánh ACM và USPS
 
 Đơn vị %, trung bình 3 seed (bài: 10 lần chạy). Δ = (nhóm − bài) / bài.
+Dữ liệu và đồ thị lấy từ `src/data.py`, độ đo từ `src/metrics.py`. `X`, nhãn và các cạnh trùng khớp
+với file của tác giả (đồ thị KNN của USPS trùng `usps3_graph`).
 Hai cấu hình đều dùng autoencoder do nhóm tự pretrain:
 
 - **theo bài**: chuẩn hoá đối xứng, L_res theo (5). Đây là mặc định của code trong repo.
@@ -112,27 +114,27 @@ ACM (50 epoch):
 
 | SDCN | Bài | Theo bài | Δ | Theo code tác giả | Δ | Trọng số tác giả | Δ |
 |---|---|---|---|---|---|---|---|
-| ACC | 90.45 | 85.02 ± 2.53 | −6.0 | 86.52 ± 2.47 | −4.3 | 89.15 ± 0.15 | −1.4 |
-| NMI | 68.31 | 56.91 ± 4.08 | −16.7 | 60.75 ± 4.57 | −11.1 | 64.40 ± 0.44 | −5.7 |
-| ARI | 73.91 | 61.30 ± 4.96 | −17.1 | 65.24 ± 5.26 | −11.7 | 70.57 ± 0.39 | −4.5 |
-| F1 | 90.42 | 85.06 ± 2.62 | −5.9 | 86.26 ± 2.65 | −4.6 | 89.16 ± 0.15 | −1.4 |
-| SDCN_Q ACC | 86.95 | 79.57 ± 2.35 | −8.5 | 83.80 ± 3.25 | −3.6 | 86.91 ± 0.26 | −0.0 |
+| ACC | 90.45 | 85.02 ± 2.46 | −6.0 | 86.57 ± 2.49 | −4.3 | 88.93 ± 0.03 | −1.7 |
+| NMI | 68.31 | 56.86 ± 3.95 | −16.8 | 60.79 ± 4.59 | −11.0 | 64.39 ± 0.31 | −5.7 |
+| ARI | 73.91 | 61.27 ± 4.82 | −17.1 | 65.32 ± 5.29 | −11.6 | 70.10 ± 0.09 | −5.2 |
+| F1 | 90.42 | 85.06 ± 2.54 | −5.9 | 86.31 ± 2.67 | −4.5 | 88.92 ± 0.01 | −1.7 |
+| SDCN_Q ACC | 86.95 | 79.60 ± 2.42 | −8.5 | 83.80 ± 3.25 | −3.6 | 86.92 ± 0.24 | −0.0 |
 
-(Cột "trọng số tác giả" chạy 200 epoch; hai cột kia 50 epoch. Chạy 200 epoch không giúp: 84.79.)
+(Cột "trọng số tác giả" chạy 200 epoch; hai cột kia 50 epoch. Chạy 200 epoch không giúp: 84.79, đo ở lần chạy trước trên cùng dữ liệu.)
 
-USPS (200 epoch, đồ thị heat kernel của tác giả):
+USPS (200 epoch, KNN heat kernel, k = 3):
 
 | SDCN | Bài | Theo bài | Δ | Theo code tác giả | Δ | Trọng số tác giả | Δ |
 |---|---|---|---|---|---|---|---|
-| ACC | 78.08 | 72.19 ± 1.60 | −7.5 | 76.55 ± 0.70 | −2.0 | 77.86 ± 0.20 | −0.3 |
-| NMI | 79.51 | 70.24 ± 1.92 | −11.7 | 78.07 ± 1.12 | −1.8 | 79.46 ± 0.12 | −0.1 |
-| ARI | 71.84 | 62.70 ± 2.05 | −12.7 | 70.24 ± 1.17 | −2.2 | 71.72 ± 0.23 | −0.2 |
-| F1 | 76.98 | 71.07 ± 1.76 | −7.7 | 75.15 ± 1.05 | −2.4 | 76.87 ± 0.22 | −0.1 |
-| SDCN_Q ACC | 77.09 | 70.19 ± 1.45 | −8.9 | 75.89 ± 0.69 | −1.6 | 77.20 ± 0.09 | +0.1 |
+| ACC | 78.08 | 72.19 ± 1.67 | −7.5 | 76.55 ± 0.68 | −2.0 | 77.91 ± 0.12 | −0.2 |
+| NMI | 79.51 | 70.30 ± 1.92 | −11.6 | 78.11 ± 1.18 | −1.8 | 79.52 ± 0.17 | +0.0 |
+| ARI | 71.84 | 62.68 ± 2.19 | −12.8 | 70.26 ± 1.24 | −2.2 | 71.80 ± 0.19 | −0.1 |
+| F1 | 76.98 | 71.06 ± 1.87 | −7.7 | 75.18 ± 1.04 | −2.3 | 76.93 ± 0.08 | −0.1 |
+| SDCN_Q ACC | 77.09 | 70.26 ± 1.37 | −8.9 | 75.91 ± 0.73 | −1.5 | 77.20 ± 0.12 | +0.1 |
 
 Nhận xét:
 
-- Với trọng số tác giả, mô hình của nhóm gần như khớp Bảng 2 trên USPS và lệch 1.4% ACC trên ACM,
+- Với trọng số tác giả, mô hình của nhóm gần như khớp Bảng 2 trên USPS và lệch 1.7% ACC trên ACM,
   nên phần mô hình và vòng train đúng. Phần lệch còn lại chủ yếu đến từ pretrain.
 - Trên ACM, đổi cách chuẩn hoá ma trận kề gần như không đổi kết quả; đổi L_res mới có tác dụng
   (rõ nhất ở SDCN_Q). Trên USPS hai thay đổi được đổi cùng lúc, chưa tách riêng.
