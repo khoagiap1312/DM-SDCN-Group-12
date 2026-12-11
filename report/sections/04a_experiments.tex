@@ -1,22 +1,303 @@
 % ============================================================================
-% MỤC 5 (PHẦN A): THỰC NGHIỆM TÁI HIỆN & ABLATION (GKhoa phụ trách - Giai đoạn 4)
-% Số liệu từ notebooks/01_main_experiments.ipynb và notebooks/02_ablation_study.ipynb
+% MỤC 5 (PHẦN A): THỰC NGHIỆM TÁI HIỆN & ABLATION
+% Số liệu từ notebooks/01_main_experiments.ipynb (cấu hình mse200, W&B)
 % ============================================================================
 
 \subsection{Thiết lập thực nghiệm và độ đo đánh giá}
-% TODO (GKhoa): Mô tả 6 tập dữ liệu (Bảng 1), cấu hình phần cứng (Colab GPU T4), siêu tham số, 4 độ đo (ACC Hungarian, NMI, ARI, macro-F1), link W&B.
+\label{subsec:exp_setup}
+
+Toàn bộ thực nghiệm tái hiện chính (TN1 và TN2) được triển khai từ đầu bằng PyTorch~\texttt{2.14.1+cu130} (CUDA~\texttt{13.0}) trên Google Colab với GPU NVIDIA Tesla T4 (14{,}56~GB VRAM), và được ghi nhận công khai trên Weights \& Biases (project~\texttt{dm-sdcn-group-12}, thẻ lọc~\texttt{mse200}). Sáu tập dữ liệu chuẩn (\textit{USPS}, \textit{HHAR}, \textit{Reuters}, \textit{ACM}, \textit{DBLP}, \textit{Citeseer}) được tải tự động từ bản sao lưu sạch trên Hugging Face kèm kiểm tra toàn vẹn mã băm SHA-256 từng tệp qua mô-đun~\texttt{src/data.py}.
+
+Bảng~\ref{tab:datasets_setup} tóm tắt thống kê thực tế và cấu hình đồ thị của 6 tập dữ liệu. Nhóm ghi nhận hai sai khác thực tế từ chính dữ liệu gốc của tác giả: (i) tập~\texttt{dblp.txt} có \textbf{4.057} mẫu thay vì 4.058 như in trong bài báo~\cite{bo2020sdcn}; và (ii) đặc trưng ảnh~\texttt{usps.txt} nằm trong đoạn $[0, 1]$ thay vì $[0, 2]$ như mô tả văn bản. Với 3 tập phi đồ thị, nhóm dựng đồ thị $k$-láng giềng gần nhất (KNN) vô hướng không trọng số và chuẩn hóa đối xứng $\hat{A} = \tilde{D}^{-1/2}(A + I)\tilde{D}^{-1/2}$ theo Phương trình~(6) của bài báo.
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Thống kê 6 tập dữ liệu chuẩn và cấu hình đồ thị (nhóm \texttt{mse200}).}
+\label{tab:datasets_setup}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Tập} & \textbf{$N$} & \textbf{$d$} & \textbf{$K$} & \textbf{Đồ thị} & \textbf{Số cạnh} & \textbf{lr} \\
+\midrule
+USPS     & 9.298  & 256   & 10 & KNN (\textit{heat}, $k{=}3$) & 21.452 & $10^{-3}$ \\
+HHAR     & 10.299 & 561   & 6  & KNN (\textit{heat}, $k{=}5$) & 38.039 & $10^{-3}$ \\
+Reuters  & 10.000 & 2.000 & 4  & KNN (\textit{dot}, $k{=}3$)  & 22.840 & $10^{-4}$ \\
+ACM      & 3.025  & 1.870 & 3  & Gốc                          & 13.128 & $10^{-3}$ \\
+DBLP     & 4.057  & 334   & 4  & Gốc                          & 3.528  & $10^{-3}$ \\
+Citeseer & 3.327  & 3.703 & 6  & Gốc                          & 4.552  & $10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Để đảm bảo công bằng tuyệt đối về điểm xuất phát, nhóm tiền huấn luyện \textbf{10 bộ tự mã hóa độc lập} theo 10 hạt giống~\texttt{seed} $\in \{0, \dots, 9\}$ (kiến trúc $d\text{-}500\text{-}500\text{-}2000\text{-}10$, 30~epoch, Adam~\texttt{lr} $= 10^{-3}$, \texttt{batch\_size} $= 256$) và dùng chung đúng 10 điểm kiểm tra (\textit{checkpoint}) này cho~\texttt{AE}, \texttt{DEC}, \texttt{IDEC}, $\text{SDCN}_Q$, \texttt{SDCN} cùng mọi biến thể TN2. Các phương pháp đối chứng được thiết lập như sau:
+\begin{itemize}
+    \item \textbf{Baselines tự cài đặt lại:} \textit{K-means} (\texttt{n\_init} $= 20$), \textit{AE + K-means}, \textit{DEC}~\cite{xie2016dec}, \textit{IDEC}~\cite{guo2017idec} và \textit{GAE}~\cite{kipf2016gae} ($d\text{-}256\text{-}16$, 30~epoch). Theo đúng Mục~4.2 bài báo, \textit{DEC} và \textit{IDEC} được dò siêu tham số~\texttt{update\_interval} $\in \{1, 3, 5\}$ và $\gamma \in \{1, 0{,}1, 0{,}01, 0{,}001\}$ trên~\texttt{seed} $= 0$ (cùng huấn luyện mini-batch~256 và dừng sớm~\texttt{tol} $= 10^{-3}$), sau đó cố định cho cả 10~seed. Với~\textit{GAE}, mô-đun~\texttt{src/baselines.py} sử dụng exact pos-weighted BCE khi $N \le 5.000$ (\textit{ACM}, \textit{DBLP}, \textit{Citeseer}), lấy mẫu cạnh âm cân bằng khi $N > 5.000$, và chuẩn hóa $L_2$ vector nhúng trước khi chạy $K$-means. Hai phương pháp~\textit{VGAE} và~\textit{DAEGC}~\cite{wang2019daegc} được trích dẫn số liệu từ~\cite{bo2020sdcn} để tham chiếu, không chạy lại.
+    \item \textbf{Cấu hình \texttt{SDCN} (\texttt{mse200}):} Giữ cố định $\alpha = 0{,}1$, $\beta = 0{,}01$, $\varepsilon = 0{,}5$, $\nu = 1$; huấn luyện toàn đồ thị với Adam trong 200~epoch cho cả 6 tập (theo thực hành mã nguồn công khai của tác giả), sử dụng hàm mất mát tái tạo~\texttt{F.mse\_loss} (\texttt{recon\_loss\_mode="mse"}) và đánh giá nhãn cụm \textbf{nghiêm ngặt tại epoch cuối cùng} (không chọn \textit{best epoch} theo nhãn thật).
+    \item \textbf{Độ đo và độ lệch tương đối:} Đánh giá qua trung bình $\pm$ độ lệch chuẩn (10~seed) của 4 độ đo chuẩn: \textit{ACC} (sau ghép nhãn Hungary), \textit{NMI}, \textit{ARI} và \textit{macro-F1}. Độ lệch tương đối so với bài báo gốc được tính theo:
+    \begin{equation}
+        \Delta = \frac{\text{Nhóm} - \text{Bài báo}}{\text{Bài báo}} \times 100\%.
+    \end{equation}
+\end{itemize}
 
 \subsection{Kết quả tái hiện chính (TN1 -- Bảng 2)}
-% TODO (GKhoa + Quân): Bảng so sánh kết quả bài báo vs. nhóm + độ lệch tương đối (%) trên 6 tập dữ liệu.
+\label{subsec:exp_tn1}
+
+Bảng~\ref{tab:tn1_main} trình bày kết quả tái hiện toàn diện trên 6 tập dữ liệu chuẩn của nhóm (\texttt{mse200}), Bảng~\ref{tab:tn1_delta} đối chiếu chi tiết $\text{SDCN}_Q$ và \texttt{SDCN} với số liệu gốc của Bo và cộng sự trên cả 4 độ đo, và Bảng~\ref{tab:tn1_all_acc_delta} tổng hợp độ lệch tương đối ACC trên toàn bộ 7 phương pháp tự chạy lại.
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{TN1: Kết quả phân cụm trên 6 tập dữ liệu chuẩn của nhóm (mean$\pm$std, \%, 10~seeds, cấu hình \texttt{mse200}). Giá trị in đậm là tốt nhất trên từng dòng trong 7 phương pháp tự chạy.}
+\label{tab:tn1_main}
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+\textbf{Tập} & \textbf{Độ đo} & \textbf{$K$-means} & \textbf{AE} & \textbf{DEC} & \textbf{IDEC} & \textbf{GAE} & \textbf{$\text{SDCN}_Q$} & \textbf{SDCN} \\
+\midrule
+\multirow{4}{*}{USPS}
+ & ACC & 66.84$\pm$0.05 & 68.62$\pm$2.95  & 70.78$\pm$4.10 & \textbf{74.74$\pm$4.18} & 66.16$\pm$2.32 & 73.44$\pm$4.24 & 73.31$\pm$4.41 \\
+ & NMI & 62.66$\pm$0.05 & 67.25$\pm$1.07  & 70.65$\pm$2.10 & \textbf{78.43$\pm$2.12} & 62.39$\pm$1.99 & 76.10$\pm$2.02 & 76.89$\pm$2.40 \\
+ & ARI & 54.58$\pm$0.08 & 58.28$\pm$1.51  & 62.67$\pm$2.98 & \textbf{69.98$\pm$3.43} & 53.65$\pm$1.50 & 67.36$\pm$3.14 & 67.19$\pm$4.56 \\
+ & F1  & 64.81$\pm$0.05 & 67.11$\pm$4.19  & 69.28$\pm$5.18 & \textbf{73.47$\pm$5.35} & 64.15$\pm$2.85 & 71.66$\pm$5.42 & 71.41$\pm$5.70 \\
+\midrule
+\multirow{4}{*}{HHAR}
+ & ACC & 59.99$\pm$0.03 & 72.48$\pm$10.45 & 72.14$\pm$9.94  & \textbf{72.49$\pm$9.90}  & 57.32$\pm$4.96 & 66.01$\pm$5.27 & 67.23$\pm$6.33 \\
+ & NMI & 58.86$\pm$0.01 & 68.63$\pm$4.32  & 66.92$\pm$4.68  & 67.11$\pm$4.62           & 59.62$\pm$3.39 & 68.39$\pm$2.50 & \textbf{68.96$\pm$2.40} \\
+ & ARI & 46.10$\pm$0.01 & \textbf{59.91$\pm$7.25} & 58.56$\pm$7.29  & 58.76$\pm$7.47  & 43.90$\pm$4.37 & 55.27$\pm$3.98 & 56.10$\pm$4.48 \\
+ & F1  & 58.34$\pm$0.04 & 70.61$\pm$11.63 & 70.74$\pm$10.70 & \textbf{71.20$\pm$10.63} & 54.41$\pm$5.58 & 59.11$\pm$7.20 & 60.41$\pm$8.11 \\
+\midrule
+\multirow{4}{*}{Reuters}
+ & ACC & 54.04$\pm$0.01 & \textbf{69.45$\pm$4.77} & 67.95$\pm$3.26 & 68.76$\pm$3.55 & 48.35$\pm$4.07 & 68.79$\pm$4.02 & 68.03$\pm$3.73 \\
+ & NMI & 41.50$\pm$0.37 & 45.21$\pm$5.75 & 44.64$\pm$4.35 & 44.30$\pm$4.33 & 18.73$\pm$3.59 & \textbf{45.59$\pm$5.15} & 43.68$\pm$5.61 \\
+ & ARI & 27.91$\pm$0.27 & 47.11$\pm$9.54 & 45.54$\pm$6.56 & 46.63$\pm$5.82 & 17.61$\pm$4.01 & \textbf{47.55$\pm$8.17} & 45.36$\pm$8.06 \\
+ & F1  & 41.85$\pm$1.65 & 60.20$\pm$4.35 & 61.64$\pm$2.71 & 61.79$\pm$2.91 & 45.47$\pm$3.83 & \textbf{61.83$\pm$3.34} & 61.51$\pm$3.25 \\
+\midrule
+\multirow{4}{*}{ACM}
+ & ACC & 66.94$\pm$0.75 & 80.87$\pm$3.65 & 82.55$\pm$4.03 & 84.01$\pm$2.94 & 84.28$\pm$1.98 & 84.16$\pm$3.32 & \textbf{85.92$\pm$3.28} \\
+ & NMI & 32.36$\pm$0.50 & 47.57$\pm$5.29 & 50.22$\pm$6.31 & 53.18$\pm$4.80 & 53.64$\pm$2.72 & 54.52$\pm$5.17 & \textbf{59.14$\pm$5.08} \\
+ & ARI & 30.55$\pm$0.68 & 51.93$\pm$6.66 & 55.71$\pm$7.68 & 58.91$\pm$5.77 & 57.99$\pm$4.68 & 59.71$\pm$6.25 & \textbf{63.93$\pm$6.24} \\
+ & F1  & 67.16$\pm$0.77 & 80.92$\pm$3.70 & 82.54$\pm$4.09 & 83.92$\pm$3.08 & 84.35$\pm$1.96 & 83.91$\pm$3.57 & \textbf{85.72$\pm$3.53} \\
+\midrule
+\multirow{4}{*}{DBLP}
+ & ACC & 38.60$\pm$0.56 & 42.00$\pm$4.72 & 43.31$\pm$4.06 & 45.30$\pm$4.12 & \textbf{70.51$\pm$2.01} & 45.90$\pm$4.89 & 46.04$\pm$4.67 \\
+ & NMI & 11.54$\pm$0.27 & 17.01$\pm$4.94 & 16.57$\pm$2.95 & 18.87$\pm$3.16 & \textbf{37.24$\pm$2.43} & 19.06$\pm$3.31 & 19.51$\pm$3.45 \\
+ & ARI &  6.94$\pm$0.34 & 10.96$\pm$5.15 & 12.84$\pm$3.80 & 15.39$\pm$4.23 & \textbf{37.58$\pm$3.08} & 17.01$\pm$4.34 & 17.46$\pm$4.35 \\
+ & F1  & 31.72$\pm$0.33 & 35.92$\pm$5.63 & 41.61$\pm$4.01 & 44.30$\pm$4.12 & \textbf{70.43$\pm$2.01} & 44.08$\pm$5.24 & 44.00$\pm$5.09 \\
+\midrule
+\multirow{4}{*}{Citeseer}
+ & ACC & 44.06$\pm$5.49 & 52.84$\pm$5.71 & 52.60$\pm$6.46 & 52.60$\pm$6.45          & 48.42$\pm$2.84 & 52.04$\pm$6.55 & \textbf{53.73$\pm$7.87} \\
+ & NMI & 21.16$\pm$4.14 & 27.21$\pm$3.88 & 27.63$\pm$4.46 & 27.63$\pm$4.46          & 24.26$\pm$1.90 & 27.87$\pm$4.83 & \textbf{30.14$\pm$5.87} \\
+ & ARI & 16.85$\pm$3.94 & 25.95$\pm$4.32 & 26.35$\pm$5.19 & 26.35$\pm$5.19          & 20.19$\pm$2.34 & 25.68$\pm$6.14 & \textbf{28.05$\pm$7.26} \\
+ & F1  & 41.55$\pm$5.80 & 49.38$\pm$5.99 & 50.13$\pm$6.28 & \textbf{50.15$\pm$6.26} & 47.75$\pm$2.64 & 49.19$\pm$6.70 & 49.41$\pm$8.99 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\raggedright\footnotesize\textit{Ghi chú:} VGAE và DAEGC không chạy lại; ACC (\%) trích từ~\cite{bo2020sdcn} lần lượt là 56.19 / 73.55 (USPS), 71.30 / 76.51 (HHAR), 60.85 / 65.50 (Reuters), 84.13 / 86.94 (ACM), 58.59 / 62.05 (DBLP), 60.97 / 64.54 (Citeseer).
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Đối chiếu $\text{SDCN}_Q$ và SDCN giữa bài báo gốc~\cite{bo2020sdcn} và kết quả nhóm (\texttt{mse200}) kèm độ lệch tương đối $\Delta$ (\%).}
+\label{tab:tn1_delta}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Tập} & \textbf{Độ đo} & \textbf{$\text{SDCN}_Q$ (Bài)} & \textbf{$\text{SDCN}_Q$ (Nhóm)} & \textbf{$\Delta\ \text{SDCN}_Q$} & \textbf{SDCN (Bài)} & \textbf{SDCN (Nhóm)} & \textbf{$\Delta$ SDCN} \\
+\midrule
+\multirow{4}{*}{USPS}
+ & ACC & 77.09 & 73.44$\pm$4.24 & $-4.7\%$ & 78.08 & 73.31$\pm$4.41 & $-6.1\%$ \\
+ & NMI & 77.71 & 76.10$\pm$2.02 & $-2.1\%$ & 79.51 & 76.89$\pm$2.40 & $-3.3\%$ \\
+ & ARI & 70.18 & 67.36$\pm$3.14 & $-4.0\%$ & 71.84 & 67.19$\pm$4.56 & $-6.5\%$ \\
+ & F1  & 75.88 & 71.66$\pm$5.42 & $-5.6\%$ & 76.98 & 71.41$\pm$5.70 & $-7.2\%$ \\
+\midrule
+\multirow{4}{*}{HHAR}
+ & ACC & 83.46 & 66.01$\pm$5.27 & $-20.9\%$ & 84.26 & 67.23$\pm$6.33 & $-20.2\%$ \\
+ & NMI & 78.82 & 68.39$\pm$2.50 & $-13.2\%$ & 79.90 & 68.96$\pm$2.40 & $-13.7\%$ \\
+ & ARI & 71.75 & 55.27$\pm$3.98 & $-23.0\%$ & 72.84 & 56.10$\pm$4.48 & $-23.0\%$ \\
+ & F1  & 81.45 & 59.11$\pm$7.20 & $-27.4\%$ & 82.58 & 60.41$\pm$8.11 & $-26.9\%$ \\
+\midrule
+\multirow{4}{*}{Reuters}
+ & ACC & 79.30 & 68.79$\pm$4.02 & $-13.3\%$ & 77.15 & 68.03$\pm$3.73 & $-11.8\%$ \\
+ & NMI & 56.89 & 45.59$\pm$5.15 & $-19.9\%$ & 50.82 & 43.68$\pm$5.61 & $-14.1\%$ \\
+ & ARI & 59.58 & 47.55$\pm$8.17 & $-20.2\%$ & 55.36 & 45.36$\pm$8.06 & $-18.1\%$ \\
+ & F1  & 66.15 & 61.83$\pm$3.34 & $-6.5\%$  & 65.48 & 61.51$\pm$3.25 & $-6.1\%$ \\
+\midrule
+\multirow{4}{*}{ACM}
+ & ACC & 86.95 & 84.16$\pm$3.32 & $-3.2\%$ & 90.45 & 85.92$\pm$3.28 & $-5.0\%$ \\
+ & NMI & 58.90 & 54.52$\pm$5.17 & $-7.4\%$ & 68.31 & 59.14$\pm$5.08 & $-13.4\%$ \\
+ & ARI & 65.25 & 59.71$\pm$6.25 & $-8.5\%$ & 73.91 & 63.93$\pm$6.24 & $-13.5\%$ \\
+ & F1  & 86.84 & 83.91$\pm$3.57 & $-3.4\%$ & 90.42 & 85.72$\pm$3.53 & $-5.2\%$ \\
+\midrule
+\multirow{4}{*}{DBLP}
+ & ACC & 65.74 & 45.90$\pm$4.89 & $-30.2\%$ & 68.05 & 46.04$\pm$4.67 & $-32.3\%$ \\
+ & NMI & 35.11 & 19.06$\pm$3.31 & $-45.7\%$ & 39.50 & 19.51$\pm$3.45 & $-50.6\%$ \\
+ & ARI & 34.00 & 17.01$\pm$4.34 & $-50.0\%$ & 39.15 & 17.46$\pm$4.35 & $-55.4\%$ \\
+ & F1  & 65.78 & 44.08$\pm$5.24 & $-33.0\%$ & 67.71 & 44.00$\pm$5.09 & $-35.0\%$ \\
+\midrule
+\multirow{4}{*}{Citeseer}
+ & ACC & 61.67 & 52.04$\pm$6.55 & $-15.6\%$ & 65.96 & 53.73$\pm$7.87 & $-18.5\%$ \\
+ & NMI & 34.39 & 27.87$\pm$4.83 & $-19.0\%$ & 38.71 & 30.14$\pm$5.87 & $-22.1\%$ \\
+ & ARI & 35.50 & 25.68$\pm$6.14 & $-27.7\%$ & 40.17 & 28.05$\pm$7.26 & $-30.2\%$ \\
+ & F1  & 57.82 & 49.19$\pm$6.70 & $-14.9\%$ & 63.62 & 49.41$\pm$8.99 & $-22.3\%$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.0pt}
+\caption{Độ lệch tương đối ACC (\%) trên 7 phương pháp tự chạy (Nhóm vs.\ Bài báo).}
+\label{tab:tn1_all_acc_delta}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Phương pháp} & \textbf{USPS} & \textbf{HHAR} & \textbf{REUT} & \textbf{ACM} & \textbf{DBLP} & \textbf{CITE} & \textbf{TB $\Delta$} \\
+\midrule
+$K$-means       & $+0.0\%$ & $+0.0\%$  & $+0.0\%$  & $-0.5\%$ & $-0.1\%$  & $+12.1\%$ & $+1.9\%$ \\
+AE              & $-3.4\%$ & $+5.5\%$  & $-7.3\%$  & $-1.2\%$ & $-18.3\%$ & $-7.4\%$  & $-5.4\%$ \\
+DEC             & $-3.4\%$ & $+4.0\%$  & $-7.6\%$  & $-2.1\%$ & $-25.5\%$ & $-5.9\%$  & $-6.8\%$ \\
+IDEC            & $-1.9\%$ & $+2.0\%$  & $-8.8\%$  & $-1.3\%$ & $-24.9\%$ & $-13.0\%$ & $-8.0\%$ \\
+GAE             & $+4.9\%$ & $-8.0\%$  & $-11.1\%$ & $-0.3\%$ & $+15.2\%$ & $-21.1\%$ & $-3.4\%$ \\
+$\text{SDCN}_Q$ & $-4.7\%$ & $-20.9\%$ & $-13.3\%$ & $-3.2\%$ & $-30.2\%$ & $-15.6\%$ & $-14.6\%$ \\
+SDCN            & $-6.1\%$ & $-20.2\%$ & $-11.8\%$ & $-5.0\%$ & $-32.3\%$ & $-18.5\%$ & $-15.7\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kết quả TN1 phân tách rõ thành ba nhóm hành vi thực nghiệm mang ý nghĩa khoa học quan trọng:
+\begin{enumerate}
+    \item \textbf{Nhóm tái hiện sát và khẳng định giá trị hợp nhất (\textit{ACM}, \textit{USPS}):} Trên~\textit{ACM}, SDCN đạt 85{,}92\% ACC (chỉ lệch $-5{,}0\%$) và \textbf{dẫn đầu cả 4 chỉ số}, vượt trội so với nhánh AE đơn thuần (AE 80{,}87\%, IDEC 84{,}01\%) lẫn nhánh đồ thị đơn thuần (GAE 84{,}28\%). Trên~\textit{USPS}, SDCN đạt 73{,}31\% ACC ($-6{,}1\%$) và 76{,}89\% NMI ($-3{,}3\%$), cải thiện $+4{,}69$ điểm phần trăm (pp) ACC và $+9{,}64$~pp NMI so với AE; việc IDEC (74{,}74\%) nhỉnh hơn nhẹ xuất phát từ lợi thế tinh chỉnh $\gamma = 0{,}01$ kết hợp mini-batch và dừng sớm.
+    \item \textbf{Nhóm tái hiện đúng quy luật bản chất (\textit{Reuters}, \textit{Citeseer}):} Trên~\textit{Reuters}, dù AE đầu vào của nhóm thấp hơn bài báo $-5{,}45$~pp, thứ tự đặc thù của bài báo được lặp lại hoàn toàn trên cả 4 chỉ số: $\text{SDCN}_Q$ (68{,}79\%) $>$ SDCN (68{,}03\%) $\gg$ GAE (48{,}35\%), xác nhận đồ thị KNN tích vô hướng chứa nhiều cạnh nhiễu. Trên~\textit{Citeseer}, cấu hình~\texttt{mse200} giúp SDCN vươn lên \textbf{đứng đầu 3/4 chỉ số} (ACC 53{,}73\%, NMI 30{,}14\%, ARI 28{,}05\%), vượt cả AE, IDEC và GAE.
+    \item \textbf{Nhóm dị thường phơi bày hạn chế thuật toán (\textit{DBLP}, \textit{HHAR}):} Trên~\textit{DBLP}, Bảng~\ref{tab:tn1_all_acc_delta} chỉ ra toàn bộ các phương pháp dựa trên AE đều sụt giảm đồng loạt (AE $-18{,}3\%$, DEC $-25{,}5\%$, IDEC $-24{,}9\%$, SDCN $-32{,}3\%$), trong khi \textit{GAE} trên chính đồ thị đồng tác giả đó đạt tới \textbf{70{,}51\%} ACC ($+15{,}2\%$ so với bài báo) --- chứng minh cơ chế tự giám sát một chiều từ AE đã khóa chặt nhánh GCN khi AE khởi tạo yếu. Ngược lại, trên~\textit{HHAR}, AE tự tiền huấn luyện của nhóm đạt 72{,}48\% (cao hơn bài báo 68{,}69\%) và DEC/IDEC giữ mức 72{,}14--72{,}49\%, nhưng SDCN rơi về 67{,}23\% ($-20{,}2\%$) do cú sốc tối ưu toàn đồ thị ở bước đầu.
+\end{enumerate}
 
 \subsection{Phân tích sai lệch}
-% TODO (GKhoa + Quân): Phân tích nguyên nhân sai lệch (giá trị k, batch size 256 vs full-graph, chuẩn hóa KL loss, phiên bản thư viện, đối chiếu code gốc).
+\label{subsec:exp_deviation}
+
+Trước khi giải thích nguyên nhân sai lệch (trung bình $\Delta$ ACC của SDCN là $-15{,}7\%$ trên 6 tập và $-10{,}4\%$ trên 4 tập ổn định bỏ qua \textit{HHAR}, \textit{DBLP}), tính đúng đắn của mã nguồn lõi đã được kiểm chứng qua hai bằng chứng độc lập: (i) $K$-means khớp bài báo trong biên độ $0{,}00\text{--}0{,}37$~pp trên 5/6 tập; và (ii) khi nạp điểm kiểm tra AE tiền huấn luyện sẵn của tác giả vào chính mã nguồn nhóm (ghi nhận trong~\texttt{docs/pseudocode.md}), SDCN đạt 77{,}91\% trên~\textit{USPS} ($\Delta = -0{,}2\%$) và 88{,}93\% trên~\textit{ACM} ($\Delta = -1{,}7\%$). Như vậy, khoảng cách kết quả bắt nguồn từ 5 yếu tố phương pháp luận và tối ưu hóa sau:
+
+\begin{enumerate}
+    \item \textbf{Mười bộ AE tiền huấn luyện độc lập so với một điểm kiểm tra cố định:} Trong Bảng~2 của bài báo gốc~\cite{bo2020sdcn}, độ lệch chuẩn của~\textit{AE} chỉ dao động từ $\pm 0{,}03\%$ (\textit{USPS}) đến $\pm 0{,}35\%$ (\textit{DBLP}), nhỏ hơn độ lệch chuẩn của nhóm ($\pm 2{,}95\%$ đến $\pm 10{,}45\%$) từ 13 đến 100~lần. Điều này cho thấy tác giả sử dụng một trọng số AE duy nhất đã tiền huấn luyện tốt để chạy lại $K$-means/SDCN 10~lần, trong khi nhóm tiền huấn luyện 10~bộ AE độc lập hoàn toàn từ đầu (\texttt{seed} $= 0..9$), làm mặt bằng đầu vào trên~\textit{DBLP} ($-9{,}43$~pp), \textit{Reuters} ($-5{,}45$~pp) và~\textit{Citeseer} ($-4{,}24$~pp) thấp hơn ngay từ giai đoạn khởi tạo.
+    \item \textbf{Chênh lệch thang đo giữa Phương trình~(5) và \texttt{F.mse\_loss} cùng số epoch:} Công thức~(5) trong bài báo $\mathcal{L}_{res} = \frac{1}{2N}\|X - \hat{X}\|_F^2$ lớn hơn \texttt{F.mse\_loss} đúng $d/2$~lần. Chẩn đoán trực tiếp trên~\texttt{seed} $= 0$ tại epoch~1 cho thấy tỷ lệ $\mathcal{L}_{res} / (0{,}1\,\mathcal{L}_{clu})$ giảm từ \textbf{9.710$\times$} xuống \textbf{10{,}4$\times$} trên~\textit{ACM} (nâng ACC cuối từ 80{,}40\% lên 83{,}64\%) và từ \textbf{2.785$\times$} xuống \textbf{1{,}5$\times$} trên~\textit{Citeseer}. Bảng~\ref{tab:eq5_vs_mse200} đối chứng toàn bộ 6 tập giữa lượt chạy đối chứng~\texttt{Eq.~5} (50~epoch cho 3 đồ thị gốc, 200~epoch cho KNN) và~\texttt{mse200} (200~epoch cho cả 6 tập): riêng trên~\textit{Citeseer} (\texttt{lr} $= 10^{-4}$), bước nhảy $+13{,}65$~pp đến từ tác động cộng hưởng của cả việc cân bằng thang đo hàm mất mát lẫn kéo dài huấn luyện từ 50 lên 200~epoch.
+    \item \textbf{Đánh giá trung thực tại epoch cuối cùng:} Mã nguồn~\texttt{src/train.py} lấy nhãn dự đoán đúng tại epoch thứ~200 mà không chọn đỉnh tốt nhất theo nhãn thật, bảo toàn tính không giám sát thuần túy nhưng thường thấp hơn giá trị đỉnh trong quá trình huấn luyện.
+    \item \textbf{Sốc tối ưu toàn đồ thị trên~\textit{HHAR}:} Bài báo ghi~\texttt{batch\_size} $= 256$ nhưng lan truyền GCN bắt buộc nạp toàn bộ ma trận kề $\hat{A}$ (\texttt{batch\_size} $= N$). Chẩn đoán trên~\texttt{seed} $= 0$ cho thấy khi chuyển đột ngột từ tiền huấn luyện mini-batch sang tinh chỉnh toàn đồ thị với Adam (\texttt{lr} $= 10^{-3}$) không có làm ấm hay dừng sớm, giá trị~\texttt{res} tăng vọt \textbf{26{,}9 lần} ngay tại epoch~1 (0{,}0158 $\rightarrow$ 0{,}4254), khiến $\text{ACC}(Q)$ rơi từ 80{,}82\% xuống 61{,}87\% và xuất hiện \textbf{1 cụm rỗng} (rồi mất 2 cụm tại epoch~5 và 50), tới epoch~200 chỉ hồi phục về 69{,}34\%; trong khi \textit{DEC}/\textit{IDEC} giữ nguyên mini-batch và dừng sớm nên vẫn duy trì ACC $\approx 72{,}5\%$.
+    \item \textbf{Phụ thuộc một chiều vào phân phối đích $P$ trên~\textit{DBLP}:} Do $P$ chỉ được sinh từ $Q$ của AE, khi AE đạt 42{,}00\%, $\mathrm{KL}(P\|Z)$ kéo tụt nhánh GCN xuống 46{,}04\% dù đồ thị đồng tác giả rất sạch. Kiểm chứng 10~seed trên~\textit{GAE} cho thấy ngay cả khi tắt chuẩn hóa $L_2$, \textit{GAE} đã đạt 61{,}90$\pm$1{,}76\% (khớp sát 61{,}21$\pm$1{,}22\% của bài báo trong biên độ 0{,}69~pp), và bật chuẩn hóa $L_2$ nâng thêm $+8{,}61$~pp lên 70{,}51$\pm$2{,}01\%.
+\end{enumerate}
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{Đối chứng ACC (\%) của SDCN và $\text{SDCN}_Q$ giữa lượt chạy \texttt{Eq.~5} (50/200~ep) và \texttt{mse200} (\texttt{F.mse\_loss}, 200~ep).}
+\label{tab:eq5_vs_mse200}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Tập} & \textbf{SDCN (Eq.~5)} & \textbf{SDCN (\texttt{mse200})} & \textbf{Chênh} & \textbf{$\text{SDCN}_Q$ (Eq.~5 $\rightarrow$ \texttt{mse})} \\
+\midrule
+USPS     & 71.82 & \textbf{73.31} & $+1.49$~pp          & 69.98 $\rightarrow$ \textbf{73.44} ($+3.46$) \\
+HHAR     & 68.45 & 67.23          & $-1.22$~pp          & 68.48 $\rightarrow$ 66.01 ($-2.47$) \\
+Reuters  & 66.72 & \textbf{68.03} & $+1.31$~pp          & 69.80 $\rightarrow$ 68.79 ($-1.01$) \\
+ACM      & 82.60 & \textbf{85.92} & \textbf{$+3.32$~pp} & 77.56 $\rightarrow$ \textbf{84.16} ($+6.60$) \\
+DBLP     & 46.71 & 46.04          & $-0.67$~pp          & 42.90 $\rightarrow$ \textbf{45.90} ($+3.00$) \\
+Citeseer & 40.08 & \textbf{53.73} & \textbf{$+13.65$~pp} & 53.64 $\rightarrow$ 52.04 ($-1.60$) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Phân tích biến thể và số tầng lan truyền (TN2 -- Hình 2 và Bảng 3)}
-% TODO (GKhoa + Quân): Kết quả SDCN / SDCN-w/o / SDCN-MLP (hình tự vẽ) và SDCN-1..4 trên ACM, DBLP, Citeseer.
+\label{subsec:exp_tn2}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{mse200/tn2_fig2_variants.png}
+\caption{TN2 (Hình 2): So sánh ACC trung bình (\%) qua 10~seeds của ba biến thể kiến trúc (SDCN, SDCN-w/o, SDCN-MLP) trên (a) 3 tập đồ thị KNN và (b) 3 tập đồ thị gốc.}
+\label{fig:tn2_variants}
+\end{figure*}
+
+Hình~\ref{fig:tn2_variants} minh họa kết quả so sánh ba biến thể kiến trúc. Trên nhóm dữ liệu KNN (Hình~\ref{fig:tn2_variants}a), \texttt{SDCN} dẫn đầu cả 3 tập: nổi bật nhất là trên~\textit{HHAR}, \texttt{SDCN} (67{,}23\%) vượt \texttt{SDCN-w/o} (58{,}25\%) tới \textbf{$+8{,}98$~pp}, khẳng định rõ vai trò chống \textit{over-smoothing} của toán tử truyền dẫn; trên~\textit{Reuters}, thứ tự khớp hoàn toàn bài báo gốc (\texttt{SDCN} 68{,}03\% $>$ \texttt{SDCN-MLP} 67{,}85\% $>$ \texttt{SDCN-w/o} 66{,}72\%). Trên nhóm đồ thị gốc (Hình~\ref{fig:tn2_variants}b), \texttt{SDCN} trên~\textit{ACM} (85{,}92\%) vượt cả \texttt{SDCN-w/o} (83{,}95\%, $+1{,}97$~pp) và \texttt{SDCN-MLP} (84{,}15\%, $+1{,}77$~pp); trên~\textit{Citeseer}, cả hai mô hình có GCN (53{,}73\% và 54{,}20\%) đều vượt rõ \texttt{SDCN-MLP} (52{,}07\%). Riêng trên~\textit{DBLP} và~\textit{Citeseer}, \texttt{SDCN-w/o} nhỉnh hơn \texttt{SDCN} từ 0{,}26 đến 0{,}47~pp --- mức chênh này nhỏ hơn 10--15 lần độ lệch chuẩn ($\pm 4{,}67\%$ và $\pm 7{,}87\%$) nên không mang ý nghĩa đảo ngược kết luận, đồng thời gợi ý rằng khi đặc trưng AE đầu vào yếu, việc pha trộn cố định $\varepsilon = 0{,}5$ từ các tầng AE có thể làm loãng nhẹ tín hiệu đồ thị sạch.
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\caption{TN2 (Bảng 3): Ảnh hưởng của số tầng lan truyền $L \in \{1, 2, 3, 4\}$ trên 3 tập đồ thị gốc (mean~\%, 10~seeds) và độ lệch tương đối $\Delta$ (\%) so với bài báo gốc~\cite{bo2020sdcn}.}
+\label{tab:tn2_layers}
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+\textbf{Tập} & \textbf{Mô hình} & \textbf{ACC (Bài)} & \textbf{ACC (Nhóm)} & \textbf{NMI (Nhóm)} & \textbf{ARI (Nhóm)} & \textbf{F1 (Nhóm)} & \textbf{$\Delta$ ACC} & \textbf{$\Delta$ NMI} & \textbf{$\Delta$ ARI} & \textbf{$\Delta$ F1} \\
+\midrule
+\multirow{4}{*}{ACM}
+ & SDCN-4 & 90.45 & 85.92 & 59.14 & 63.93 & 85.72 & $-5.0\%$  & $-13.4\%$ & $-13.5\%$ & $-5.2\%$ \\
+ & SDCN-3 & 89.06 & 85.81 & 58.80 & 63.56 & 85.62 & $-3.6\%$  & $-9.3\%$  & $-9.9\%$  & $-3.8\%$ \\
+ & SDCN-2 & 89.12 & 85.89 & 58.89 & 63.73 & 85.69 & $-3.6\%$  & $-11.4\%$ & $-10.2\%$ & $-3.8\%$ \\
+ & SDCN-1 & 77.69 & \textbf{86.51} & \textbf{60.33} & \textbf{65.10} & \textbf{86.32} & $+11.4\%$ & $+17.0\%$ & $+29.9\%$ & $+15.7\%$ \\
+\midrule
+\multirow{4}{*}{DBLP}
+ & SDCN-4 & 68.05 & 46.04 & 19.51 & 17.46 & 44.00 & $-32.3\%$ & $-50.6\%$ & $-55.4\%$ & $-35.0\%$ \\
+ & SDCN-3 & 65.11 & 46.10 & 19.14 & 16.99 & \textbf{44.37} & $-29.2\%$ & $-48.0\%$ & $-52.8\%$ & $-31.7\%$ \\
+ & SDCN-2 & 66.72 & 45.95 & 19.67 & 17.67 & 43.77 & $-31.1\%$ & $-47.1\%$ & $-53.0\%$ & $-33.1\%$ \\
+ & SDCN-1 & 64.19 & \textbf{48.29} & \textbf{22.84} & \textbf{20.62} & 44.21 & $-24.8\%$ & $-25.6\%$ & $-38.7\%$ & $-26.9\%$ \\
+\midrule
+\multirow{4}{*}{Citeseer}
+ & SDCN-4 & 65.96 & 53.73 & 30.14 & 28.05 & 49.41 & $-18.5\%$ & $-22.1\%$ & $-30.2\%$ & $-19.8\%$ \\
+ & SDCN-3 & 59.18 & 53.45 & 29.97 & 27.42 & 49.09 & $-9.7\%$  & $-6.7\%$  & $-14.7\%$ & $-12.2\%$ \\
+ & SDCN-2 & 60.96 & \textbf{55.99} & \textbf{32.31} & \textbf{30.18} & \textbf{50.96} & $-8.2\%$  & $-4.1\%$  & $-12.5\%$ & $-11.1\%$ \\
+ & SDCN-1 & 58.58 & 44.82 & 24.64 & 19.86 & 36.90 & $-23.5\%$ & $-25.1\%$ & $-38.5\%$ & $-29.5\%$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\raggedright\footnotesize\textit{Ghi chú:} Trên~\textit{Citeseer} SDCN-4, bài báo gốc in F1 bằng 63.62\% tại Bảng~2 và 61.62\% tại Bảng~3 (tương ứng $\Delta$ F1 bằng $-22.3\%$ tại Bảng~\ref{tab:tn1_delta} và $-19.8\%$ tại bảng này).
+\end{table*}
+
+Bảng~\ref{tab:tn2_layers} cho thấy hai quy luật quan trọng từ bài báo gốc được tái hiện rõ nét: (i) hiện tượng suy giảm nhẹ tại 3 tầng (\texttt{SDCN-2} $>$ \texttt{SDCN-3}) xuất hiện trên cả~\textit{ACM} (85{,}89\% $>$ 85{,}81\%) và đặc biệt rõ trên~\textit{Citeseer} (55{,}99\% $>$ 53{,}45\%, chênh $+2{,}54$~pp), phù hợp giải thích rằng tầng giữa $H^{(2)}$ ở trạng thái chuyển tiếp chưa giàu ngữ nghĩa; và (ii) trên~\textit{Citeseer} ($d = 3.703$ rất thưa), \texttt{SDCN-1} sụp đổ xuống 44{,}82\% ($-11{,}17$~pp so với~\texttt{SDCN-2}) do nén chiều quá đột ngột ($3703 \rightarrow 10 \rightarrow 6$).
+
+Tuy nhiên, một điểm khác biệt nổi bật cần phân tích thẳng thắn là trong bài báo gốc~\cite{bo2020sdcn}, cấu hình sâu nhất \texttt{SDCN-4} đứng đầu trên cả 3/3 tập, còn trong kết quả của nhóm tại Bảng~\ref{tab:tn2_layers}, \textbf{\texttt{SDCN-4} không đứng nhất ở bất kỳ tập nào (0/3)}: \textit{ACM} và \textit{DBLP} thuộc về~\texttt{SDCN-1}, còn \textit{Citeseer} thuộc về~\texttt{SDCN-2}. Để kiểm chứng nguyên nhân, nhóm đo trực tiếp số tham số nhánh GCN và quỹ đạo $\text{ACC}(Z)$ theo từng epoch trên~\texttt{seed} $= 0$ (Bảng~\ref{tab:t3_diag}), qua đó chỉ ra 4 cơ chế định lượng:
+\begin{enumerate}
+    \item \textbf{Khi AE đủ tốt, \texttt{SDCN-4} thực sự đứng nhất (\textit{Citeseer}):} Trên~\textit{Citeseer} (\texttt{seed} $= 0$, nơi $\text{ACC}(Q)$ đạt 58{,}70\%), \texttt{SDCN-4} đạt \textbf{62{,}22\%} tại epoch~200 (đỉnh 63{,}09\% ở epoch~150) $>$ \texttt{SDCN-2} (61{,}62\%) $>$ \texttt{SDCN-3} (59{,}60\%) $\gg$ \texttt{SDCN-1} (50{,}02\%) --- khớp hoàn toàn thứ tự bài báo. Tuy nhiên với~\texttt{lr} $= 10^{-4}$, mạng 5~lớp khởi động chậm hơn ở các epoch đầu và chịu phương sai cao khi trung bình qua 10 AE độc lập ($\pm 7{,}87\%$), nên chênh lệch 2{,}26~pp dưới~\texttt{SDCN-2} nhỏ hơn 0{,}3 lần độ lệch chuẩn.
+    \item \textbf{\texttt{SDCN-1} thực chất là GCN 2~lớp cực gọn:} Theo kiến trúc~\texttt{dims} $= [d, *\text{hidden\_dims}[-L:], K]$, \texttt{SDCN-1} là mạng 2-hop ($d \rightarrow 10 \rightarrow K$) trộn tầng nén cuối $H^{(4)}$, chỉ có \textbf{18.730} tham số trên~\textit{ACM} và \textbf{3.380} trên~\textit{DBLP} --- ít hơn \textbf{118--425 lần} so với \texttt{SDCN-4} (5~lớp GCN, 1{,}44--3{,}12~triệu tham số).
+    \item \textbf{Chạy 200~epoch không dừng sớm trên đồ thị nhỏ (\textit{ACM}):} Cả 4 cấu hình trên~\textit{ACM} (\texttt{seed} $= 0$) đều đạt đỉnh sớm ở epoch~10--50 rồi trượt nhẹ về epoch~200 (\texttt{SDCN-4}: 85{,}39\% $\rightarrow$ 83{,}80\%); đồng thời biên độ 10~seed chỉ 0{,}70~pp ($\ll \text{std}\ 3{,}28\%$), nên hiệu năng 4 mức sâu trên~\textit{ACM} thực chất tương đương nhau.
+    \item \textbf{Mạng sâu quá khớp mạnh hơn vào $P$ sai lệch (\textit{DBLP}):} Trên~\textit{DBLP} (\texttt{seed} $= 0$), nhánh GCN bật lên 48{,}29\% (\texttt{SDCN-3}) ở epoch~10 nhưng bị $\mathrm{KL}(P\|Z)$ kéo tụt về sát $Q$ (40--42\%); với 1{,}44~triệu tham số và thêm các tầng trung gian nhiễu $H^{(1..3)}$, \texttt{SDCN-4} bám chặt vào $P$ sai lệch hơn so với mạng 2~lớp gọn nhẹ~\texttt{SDCN-1}.
+\end{enumerate}
+Dẫu vậy, việc \texttt{SDCN-4} trên~\textit{ACM} (85{,}92\%) và~\textit{Citeseer} (53{,}73\%) duy trì ổn định và không sụp đổ bởi~\textit{over-smoothing} ở độ sâu 5~lớp GCN vẫn tiếp tục ủng hộ Định lý~2 của bài báo.
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{Chẩn đoán số tham số GCN và quỹ đạo ACC(Z) (\%) theo epoch của SDCN-1..4 trên \texttt{seed} $= 0$ (cấu hình \texttt{mse200}).}
+\label{tab:t3_diag}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Tập} & \textbf{Mô hình} & \textbf{Tham số GCN} & \textbf{ep10} & \textbf{ep50} & \textbf{ep150} & \textbf{ep200} & \textbf{Q@200} \\
+\midrule
+\multirow{4}{*}{ACM}
+ & SDCN-4 & 2.205.030 & 85.39 & 84.96 & 83.87 & 83.80 & 81.62 \\
+ & SDCN-3 & 1.955.030 & \textbf{86.05} & 84.40 & 84.07 & 83.93 & 82.25 \\
+ & SDCN-2 & 3.760.030 & 85.06 & 85.59 & \textbf{84.79} & \textbf{84.69} & 82.05 \\
+ & SDCN-1 & 18.730    & 85.92 & \textbf{86.15} & 84.73 & 84.63 & 81.82 \\
+\midrule
+\multirow{4}{*}{DBLP}
+ & SDCN-4 & 1.437.040 & 35.91 & 40.47 & 41.93 & \textbf{42.05} & 42.27 \\
+ & SDCN-3 & 1.187.040 & \textbf{48.29} & 39.59 & 39.81 & 39.66 & 40.18 \\
+ & SDCN-2 & 688.040   & 44.69 & \textbf{42.62} & 40.45 & 40.89 & 40.03 \\
+ & SDCN-1 & 3.380     & 37.52 & 38.08 & \textbf{43.11} & 41.80 & 39.81 \\
+\midrule
+\multirow{4}{*}{CITE}
+ & SDCN-4 & 3.121.560 & 36.91 & 43.31 & \textbf{63.09} & \textbf{62.22} & 58.70 \\
+ & SDCN-3 & 2.871.560 & 40.61 & 37.75 & 59.00 & 59.60 & 58.94 \\
+ & SDCN-2 & 7.426.060 & \textbf{45.84} & 48.90 & 61.38 & 61.62 & 58.67 \\
+ & SDCN-1 & 37.090    & 44.72 & \textbf{49.44} & 48.54 & 50.02 & 58.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Nghiên cứu loại bỏ thành phần tự thiết kế (Ablation Study)}
-% TODO (GKhoa + NKhoa):
-% 1. Ablation hàm mất mát (alpha=0, beta=0, không pretrain AE).
+\label{subsec:exp_ablation}
+% TODO (GKhoa + NKhoa - Giai đoạn 4): Tích hợp kết quả từ notebooks/02_ablation_study.ipynb
+% 1. Ablation hàm mất mát (alpha = 0, beta = 0, không pretrain AE).
 % 2. Ablation đồ thị (heat kernel / dot product / cosine; KNN vs mutual KNN; bỏ ngẫu nhiên cạnh).
-
+\textit{[Đang cập nhật từ thực nghiệm \texttt{notebooks/02\_ablation\_study.ipynb} ở Giai đoạn 4.]}
