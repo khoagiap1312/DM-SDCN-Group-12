@@ -181,9 +181,9 @@ Trước khi giải thích nguyên nhân sai lệch (trung bình $\Delta$ ACC c�
 
 \begin{enumerate}
     \item \textbf{Mười bộ AE tiền huấn luyện độc lập so với một điểm kiểm tra cố định:} Trong Bảng~2 của bài báo gốc~\cite{bo2020sdcn}, độ lệch chuẩn của~\textit{AE} chỉ dao động từ $\pm 0{,}03\%$ (\textit{USPS}) đến $\pm 0{,}35\%$ (\textit{DBLP}), nhỏ hơn độ lệch chuẩn của nhóm ($\pm 2{,}95\%$ đến $\pm 10{,}45\%$) từ 13 đến 100~lần. Điều này cho thấy tác giả sử dụng một trọng số AE duy nhất đã tiền huấn luyện tốt để chạy lại $K$-means/SDCN 10~lần, trong khi nhóm tiền huấn luyện 10~bộ AE độc lập hoàn toàn từ đầu (\texttt{seed} $= 0..9$), làm mặt bằng đầu vào trên~\textit{DBLP} ($-9{,}43$~pp), \textit{Reuters} ($-5{,}45$~pp) và~\textit{Citeseer} ($-4{,}24$~pp) thấp hơn ngay từ giai đoạn khởi tạo.
-    \item \textbf{Chênh lệch thang đo giữa Phương trình~(5) và \texttt{F.mse\_loss} cùng số epoch:} Công thức~(5) trong bài báo $\mathcal{L}_{res} = \frac{1}{2N}\|X - \hat{X}\|_F^2$ lớn hơn \texttt{F.mse\_loss} đúng $d/2$~lần. Chẩn đoán trực tiếp trên~\texttt{seed} $= 0$ tại epoch~1 cho thấy tỷ lệ $\mathcal{L}_{res} / (0{,}1\,\mathcal{L}_{clu})$ giảm từ \textbf{9.710$\times$} xuống \textbf{10{,}4$\times$} trên~\textit{ACM} (nâng ACC cuối từ 80{,}40\% lên 83{,}64\%) và từ \textbf{2.785$\times$} xuống \textbf{1{,}5$\times$} trên~\textit{Citeseer}. Bảng~\ref{tab:eq5_vs_mse200} đối chứng toàn bộ 6 tập giữa lượt chạy đối chứng~\texttt{Eq.~5} (50~epoch cho 3 đồ thị gốc, 200~epoch cho KNN) và~\texttt{mse200} (200~epoch cho cả 6 tập): riêng trên~\textit{Citeseer} (\texttt{lr} $= 10^{-4}$), bước nhảy $+13{,}65$~pp đến từ tác động cộng hưởng của cả việc cân bằng thang đo hàm mất mát lẫn kéo dài huấn luyện từ 50 lên 200~epoch.
+    \item \textbf{Chênh lệch thang đo giữa Phương trình~(5) và \texttt{F.mse\_loss} cùng số epoch:} Công thức~(5) trong bài báo $\mathcal{L}_{res} = \frac{1}{2N}\|X - \hat{X}\|_F^2$ lớn hơn \texttt{F.mse\_loss} đúng $d/2$~lần. Chẩn đoán trực tiếp trên~\texttt{seed} $= 0$ tại epoch~1 cho thấy tỷ lệ $\mathcal{L}_{res} / (0{,}1\,\mathcal{L}_{clu})$ giảm từ \textbf{9.026{,}8$\times$} xuống \textbf{9{,}7$\times$} trên~\textit{ACM} (nâng $\text{ACC}(Z)$ tại epoch~50 từ 83{,}37\% lên 88{,}17\%, tại epoch~200 từ 82{,}18\% lên 87{,}04\% và $\text{ACC}(Q)$ từ 75{,}21\% lên 85{,}75\%) và từ \textbf{2.726{,}7$\times$} xuống \textbf{1{,}5$\times$} trên~\textit{Citeseer} (nâng $\text{ACC}(Z)$ tại epoch~50 từ 41{,}15\% lên 50{,}65\% và đạt 64{,}83\% tại epoch~200). Bảng~\ref{tab:eq5_vs_mse200} đối chứng toàn bộ 6 tập giữa lượt chạy đối chứng~\texttt{Eq.~5} (50~epoch cho 3 đồ thị gốc, 200~epoch cho KNN) và~\texttt{mse200} (200~epoch cho cả 6 tập): riêng trên~\textit{Citeseer} (\texttt{lr} $= 10^{-4}$), bước nhảy $+13{,}65$~pp đến từ tác động cộng hưởng của cả việc cân bằng thang đo hàm mất mát lẫn kéo dài huấn luyện từ 50 lên 200~epoch.
     \item \textbf{Đánh giá trung thực tại epoch cuối cùng:} Mã nguồn~\texttt{src/train.py} lấy nhãn dự đoán đúng tại epoch thứ~200 mà không chọn đỉnh tốt nhất theo nhãn thật, bảo toàn tính không giám sát thuần túy nhưng thường thấp hơn giá trị đỉnh trong quá trình huấn luyện.
-    \item \textbf{Sốc tối ưu toàn đồ thị trên~\textit{HHAR}:} Bài báo ghi~\texttt{batch\_size} $= 256$ nhưng lan truyền GCN bắt buộc nạp toàn bộ ma trận kề $\hat{A}$ (\texttt{batch\_size} $= N$). Chẩn đoán trên~\texttt{seed} $= 0$ cho thấy khi chuyển đột ngột từ tiền huấn luyện mini-batch sang tinh chỉnh toàn đồ thị với Adam (\texttt{lr} $= 10^{-3}$) không có làm ấm hay dừng sớm, giá trị~\texttt{res} tăng vọt \textbf{26{,}9 lần} ngay tại epoch~1 (0{,}0158 $\rightarrow$ 0{,}4254), khiến $\text{ACC}(Q)$ rơi từ 80{,}82\% xuống 61{,}87\% và xuất hiện \textbf{1 cụm rỗng} (rồi mất 2 cụm tại epoch~5 và 50), tới epoch~200 chỉ hồi phục về 69{,}34\%; trong khi \textit{DEC}/\textit{IDEC} giữ nguyên mini-batch và dừng sớm nên vẫn duy trì ACC $\approx 72{,}5\%$.
+    \item \textbf{Sốc tối ưu toàn đồ thị trên~\textit{HHAR}:} Bài báo ghi~\texttt{batch\_size} $= 256$ nhưng lan truyền GCN bắt buộc nạp toàn bộ ma trận kề $\hat{A}$ (\texttt{batch\_size} $= N$). Chẩn đoán trên~\texttt{seed} $= 0$ cho thấy khi chuyển đột ngột từ tiền huấn luyện mini-batch sang tinh chỉnh toàn đồ thị với Adam (\texttt{lr} $= 10^{-3}$) không có làm ấm hay dừng sớm, giá trị~\texttt{res} tăng vọt \textbf{8{,}9 lần} ngay tại epoch~1 (0{,}0155 $\rightarrow$ 0{,}1378), khiến $\text{ACC}(Q)$ rơi từ 70{,}64\% xuống 61{,}17\% (epoch~1) rồi lao dốc về 43{,}14\% ở epoch~2 và xuất hiện \textbf{2 cụm rỗng} trên nhánh $Z$ tại các epoch~1, 10 và 50 ($\text{ACC}(Z)$ tụt xuống 33{,}53--40{,}20\%), tới epoch~200 chỉ hồi phục về 64{,}85\%; trong khi \textit{DEC}/\textit{IDEC} giữ nguyên mini-batch và dừng sớm nên vẫn duy trì ACC $\approx 72{,}5\%$.
     \item \textbf{Phụ thuộc một chiều vào phân phối đích $P$ trên~\textit{DBLP}:} Do $P$ chỉ được sinh từ $Q$ của AE, khi AE đạt 42{,}00\%, $\mathrm{KL}(P\|Z)$ kéo tụt nhánh GCN xuống 46{,}04\% dù đồ thị đồng tác giả rất sạch. Kiểm chứng 10~seed trên~\textit{GAE} cho thấy ngay cả khi tắt chuẩn hóa $L_2$, \textit{GAE} đã đạt 61{,}90$\pm$1{,}76\% (khớp sát 61{,}21$\pm$1{,}22\% của bài báo trong biên độ 0{,}69~pp), và bật chuẩn hóa $L_2$ nâng thêm $+8{,}61$~pp lên 70{,}51$\pm$2{,}01\%.
 \end{enumerate}
 
@@ -255,42 +255,49 @@ Hình~\ref{fig:tn2_variants} minh họa kết quả so sánh ba biến thể ki�
 
 Bảng~\ref{tab:tn2_layers} cho thấy hai quy luật quan trọng từ bài báo gốc được tái hiện rõ nét: (i) hiện tượng suy giảm nhẹ tại 3 tầng (\texttt{SDCN-2} $>$ \texttt{SDCN-3}) xuất hiện trên cả~\textit{ACM} (85{,}89\% $>$ 85{,}81\%) và đặc biệt rõ trên~\textit{Citeseer} (55{,}99\% $>$ 53{,}45\%, chênh $+2{,}54$~pp), phù hợp giải thích rằng tầng giữa $H^{(2)}$ ở trạng thái chuyển tiếp chưa giàu ngữ nghĩa; và (ii) trên~\textit{Citeseer} ($d = 3.703$ rất thưa), \texttt{SDCN-1} sụp đổ xuống 44{,}82\% ($-11{,}17$~pp so với~\texttt{SDCN-2}) do nén chiều quá đột ngột ($3703 \rightarrow 10 \rightarrow 6$).
 
-Tuy nhiên, một điểm khác biệt nổi bật cần phân tích thẳng thắn là trong bài báo gốc~\cite{bo2020sdcn}, cấu hình sâu nhất \texttt{SDCN-4} đứng đầu trên cả 3/3 tập, còn trong kết quả của nhóm tại Bảng~\ref{tab:tn2_layers}, \textbf{\texttt{SDCN-4} không đứng nhất ở bất kỳ tập nào (0/3)}: \textit{ACM} và \textit{DBLP} thuộc về~\texttt{SDCN-1}, còn \textit{Citeseer} thuộc về~\texttt{SDCN-2}. Để kiểm chứng nguyên nhân, nhóm đo trực tiếp số tham số nhánh GCN và quỹ đạo $\text{ACC}(Z)$ theo từng epoch trên~\texttt{seed} $= 0$ (Bảng~\ref{tab:t3_diag}), qua đó chỉ ra 4 cơ chế định lượng:
+Tuy nhiên, một điểm khác biệt nổi bật cần phân tích thẳng thắn là trong bài báo gốc~\cite{bo2020sdcn}, cấu hình sâu nhất \texttt{SDCN-4} đứng đầu trên cả 3/3 tập, còn trong kết quả của nhóm tại Bảng~\ref{tab:tn2_layers}, \textbf{\texttt{SDCN-4} không đứng nhất ở bất kỳ tập nào (0/3)}: \textit{ACM} và \textit{DBLP} thuộc về~\texttt{SDCN-1}, còn \textit{Citeseer} thuộc về~\texttt{SDCN-2}. Để kiểm chứng nguyên nhân, nhóm đo trực tiếp số tham số nhánh GCN và quỹ đạo $\text{ACC}(Z)$ theo từng epoch trên~\texttt{seed} $= 0$ (Bảng~\ref{tab:t3_diag} và Hình~\ref{fig:tn2_t3_diag}), qua đó chỉ ra 4 cơ chế định lượng:
 \begin{enumerate}
-    \item \textbf{Khi AE đủ tốt, \texttt{SDCN-4} thực sự đứng nhất (\textit{Citeseer}):} Trên~\textit{Citeseer} (\texttt{seed} $= 0$, nơi $\text{ACC}(Q)$ đạt 58{,}70\%), \texttt{SDCN-4} đạt \textbf{62{,}22\%} tại epoch~200 (đỉnh 63{,}09\% ở epoch~150) $>$ \texttt{SDCN-2} (61{,}62\%) $>$ \texttt{SDCN-3} (59{,}60\%) $\gg$ \texttt{SDCN-1} (50{,}02\%) --- khớp hoàn toàn thứ tự bài báo. Tuy nhiên với~\texttt{lr} $= 10^{-4}$, mạng 5~lớp khởi động chậm hơn ở các epoch đầu và chịu phương sai cao khi trung bình qua 10 AE độc lập ($\pm 7{,}87\%$), nên chênh lệch 2{,}26~pp dưới~\texttt{SDCN-2} nhỏ hơn 0{,}3 lần độ lệch chuẩn.
+    \item \textbf{Khi AE đủ tốt, \texttt{SDCN-4} thực sự đứng nhất (\textit{Citeseer}):} Trên~\textit{Citeseer} (\texttt{seed} $= 0$, nơi $\text{ACC}(Q)$ đạt 60{,}11\%), \texttt{SDCN-4} đạt \textbf{64{,}89\%} tại epoch~200 (đỉnh 66{,}19\% ở epoch~150) $>$ \texttt{SDCN-2} (61{,}74\%) $>$ \texttt{SDCN-3} (54{,}61\%) $\gg$ \texttt{SDCN-1} (36{,}19\%) --- khớp hoàn toàn thứ tự bài báo. Tuy nhiên với~\texttt{lr} $= 10^{-4}$, mạng 5~lớp khởi động chậm hơn ở các epoch đầu (epoch~10 chỉ đạt 34{,}45\% so với 46{,}26\% của \texttt{SDCN-2}) và chịu phương sai cao khi trung bình qua 10 AE độc lập ($\pm 7{,}87\%$), nên chênh lệch 2{,}26~pp dưới~\texttt{SDCN-2} nhỏ hơn 0{,}3 lần độ lệch chuẩn.
     \item \textbf{\texttt{SDCN-1} thực chất là GCN 2~lớp cực gọn:} Theo kiến trúc~\texttt{dims} $= [d, *\text{hidden\_dims}[-L:], K]$, \texttt{SDCN-1} là mạng 2-hop ($d \rightarrow 10 \rightarrow K$) trộn tầng nén cuối $H^{(4)}$, chỉ có \textbf{18.730} tham số trên~\textit{ACM} và \textbf{3.380} trên~\textit{DBLP} --- ít hơn \textbf{118--425 lần} so với \texttt{SDCN-4} (5~lớp GCN, 1{,}44--3{,}12~triệu tham số).
-    \item \textbf{Chạy 200~epoch không dừng sớm trên đồ thị nhỏ (\textit{ACM}):} Cả 4 cấu hình trên~\textit{ACM} (\texttt{seed} $= 0$) đều đạt đỉnh sớm ở epoch~10--50 rồi trượt nhẹ về epoch~200 (\texttt{SDCN-4}: 85{,}39\% $\rightarrow$ 83{,}80\%); đồng thời biên độ 10~seed chỉ 0{,}70~pp ($\ll \text{std}\ 3{,}28\%$), nên hiệu năng 4 mức sâu trên~\textit{ACM} thực chất tương đương nhau.
-    \item \textbf{Mạng sâu quá khớp mạnh hơn vào $P$ sai lệch (\textit{DBLP}):} Trên~\textit{DBLP} (\texttt{seed} $= 0$), nhánh GCN bật lên 48{,}29\% (\texttt{SDCN-3}) ở epoch~10 nhưng bị $\mathrm{KL}(P\|Z)$ kéo tụt về sát $Q$ (40--42\%); với 1{,}44~triệu tham số và thêm các tầng trung gian nhiễu $H^{(1..3)}$, \texttt{SDCN-4} bám chặt vào $P$ sai lệch hơn so với mạng 2~lớp gọn nhẹ~\texttt{SDCN-1}.
+    \item \textbf{Chạy 200~epoch không dừng sớm trên đồ thị nhỏ (\textit{ACM}):} Ba cấu hình \texttt{SDCN-2/3/4} trên~\textit{ACM} (\texttt{seed} $= 0$) đều đạt đỉnh sớm ở epoch~25 (88{,}46--89{,}06\%) rồi trượt nhẹ về epoch~200 (86{,}81--87{,}07\%, riêng \texttt{SDCN-1} đạt 88{,}17\%); đồng thời biên độ 10~seed chỉ 0{,}70~pp ($\ll \text{std}\ 3{,}28\%$), nên hiệu năng 4 mức sâu trên~\textit{ACM} thực chất tương đương nhau.
+    \item \textbf{Mạng sâu quá khớp mạnh hơn vào $P$ sai lệch (\textit{DBLP}):} Trên~\textit{DBLP} (\texttt{seed} $= 0$), \texttt{SDCN-3} và \texttt{SDCN-2} bật lên 46{,}86\% và 46{,}81\% ở epoch~25 nhưng bị $\mathrm{KL}(P\|Z)$ kéo tụt về sát $Q$ (42{,}3--43{,}3\%); với 1{,}44~triệu tham số và thêm các tầng trung gian nhiễu $H^{(1..3)}$, \texttt{SDCN-4} bám chặt vào $P$ sai lệch hơn so với mạng 2~lớp gọn nhẹ~\texttt{SDCN-1} (giữ mức 46{,}76\%).
 \end{enumerate}
 Dẫu vậy, việc \texttt{SDCN-4} trên~\textit{ACM} (85{,}92\%) và~\textit{Citeseer} (53{,}73\%) duy trì ổn định và không sụp đổ bởi~\textit{over-smoothing} ở độ sâu 5~lớp GCN vẫn tiếp tục ủng hộ Định lý~2 của bài báo.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{mse200/tn2_table3_diagnostic.png}
+\caption{Chẩn đoán quỹ đạo ACC(Z) (\%) theo epoch (10--200) của SDCN-1..4 trên ACM, DBLP và Citeseer (\texttt{seed} $= 0$, cấu hình \texttt{mse200}).}
+\label{fig:tn2_t3_diag}
+\end{figure*}
 
 \begin{table}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.2pt}
+\setlength{\tabcolsep}{1.8pt}
 \caption{Chẩn đoán số tham số GCN và quỹ đạo ACC(Z) (\%) theo epoch của SDCN-1..4 trên \texttt{seed} $= 0$ (cấu hình \texttt{mse200}).}
 \label{tab:t3_diag}
-\begin{tabular}{@{}llrrrrrr@{}}
+\begin{tabular}{@{}llrrrrrrr@{}}
 \toprule
-\textbf{Tập} & \textbf{Mô hình} & \textbf{Tham số GCN} & \textbf{ep10} & \textbf{ep50} & \textbf{ep150} & \textbf{ep200} & \textbf{Q@200} \\
+\textbf{Tập} & \textbf{Mô hình} & \textbf{Tham số} & \textbf{ep10} & \textbf{ep25} & \textbf{ep50} & \textbf{ep150} & \textbf{ep200} & \textbf{Q@200} \\
 \midrule
 \multirow{4}{*}{ACM}
- & SDCN-4 & 2.205.030 & 85.39 & 84.96 & 83.87 & 83.80 & 81.62 \\
- & SDCN-3 & 1.955.030 & \textbf{86.05} & 84.40 & 84.07 & 83.93 & 82.25 \\
- & SDCN-2 & 3.760.030 & 85.06 & 85.59 & \textbf{84.79} & \textbf{84.69} & 82.05 \\
- & SDCN-1 & 18.730    & 85.92 & \textbf{86.15} & 84.73 & 84.63 & 81.82 \\
+ & SDCN-4 & 2.205.030 & \textbf{87.07} & 88.46 & 88.17 & 87.54 & 86.94 & 85.75 \\
+ & SDCN-3 & 1.955.030 & 85.12 & 88.79 & 87.54 & 87.37 & 86.81 & 85.36 \\
+ & SDCN-2 & 3.760.030 & 86.05 & \textbf{89.06} & 88.03 & 87.40 & 87.07 & 85.75 \\
+ & SDCN-1 & 18.730    & 63.60 & 86.98 & \textbf{89.02} & \textbf{88.26} & \textbf{88.17} & 85.95 \\
 \midrule
 \multirow{4}{*}{DBLP}
- & SDCN-4 & 1.437.040 & 35.91 & 40.47 & 41.93 & \textbf{42.05} & 42.27 \\
- & SDCN-3 & 1.187.040 & \textbf{48.29} & 39.59 & 39.81 & 39.66 & 40.18 \\
- & SDCN-2 & 688.040   & 44.69 & \textbf{42.62} & 40.45 & 40.89 & 40.03 \\
- & SDCN-1 & 3.380     & 37.52 & 38.08 & \textbf{43.11} & 41.80 & 39.81 \\
+ & SDCN-4 & 1.437.040 & 43.41 & 44.27 & 44.10 & 42.77 & 42.96 & 42.27 \\
+ & SDCN-3 & 1.187.040 & 45.08 & \textbf{46.86} & \textbf{45.43} & 43.68 & 43.87 & 43.33 \\
+ & SDCN-2 & 688.040   & 43.83 & 46.81 & 44.64 & 43.28 & 42.69 & 42.79 \\
+ & SDCN-1 & 3.380     & \textbf{47.55} & 40.08 & 44.49 & \textbf{47.72} & \textbf{46.76} & 43.60 \\
 \midrule
 \multirow{4}{*}{CITE}
- & SDCN-4 & 3.121.560 & 36.91 & 43.31 & \textbf{63.09} & \textbf{62.22} & 58.70 \\
- & SDCN-3 & 2.871.560 & 40.61 & 37.75 & 59.00 & 59.60 & 58.94 \\
- & SDCN-2 & 7.426.060 & \textbf{45.84} & 48.90 & 61.38 & 61.62 & 58.67 \\
- & SDCN-1 & 37.090    & 44.72 & \textbf{49.44} & 48.54 & 50.02 & 58.07 \\
+ & SDCN-4 & 3.121.560 & 34.45 & 33.99 & 50.65 & \textbf{66.19} & \textbf{64.89} & 60.11 \\
+ & SDCN-3 & 2.871.560 & 44.45 & 47.91 & 50.50 & 54.16 & 54.61 & 60.02 \\
+ & SDCN-2 & 7.426.060 & \textbf{46.26} & \textbf{50.89} & \textbf{55.15} & 61.53 & 61.74 & 59.18 \\
+ & SDCN-1 & 37.090    & 44.09 & 43.85 & 47.55 & 35.56 & 36.19 & 59.06 \\
 \bottomrule
 \end{tabular}
 \end{table}
