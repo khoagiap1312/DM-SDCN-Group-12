@@ -37,6 +37,7 @@ def train_sdcn(
     epochs: int = 200,
     lr: float = 1e-3,
     device: str | None = None,
+    recon_loss_mode: str = "paper",
 ) -> dict:
     """Train SDCN full batch (paper Algorithm 1, Eq. 15).
 
@@ -76,7 +77,14 @@ def train_sdcn(
     for _ in range(epochs):
         x_hat, q, z = model(x, adj)
         p = target_distribution(q)
-        res = reconstruction_loss(x, x_hat)
+        if recon_loss_mode == "paper":
+            res = reconstruction_loss(x, x_hat)
+        elif recon_loss_mode == "mse":
+            res = F.mse_loss(x_hat, x)
+        else:
+            raise ValueError(
+                f"recon_loss_mode must be 'paper' or 'mse', got '{recon_loss_mode}'"
+            )
         # "batchmean": summed over clusters, averaged over samples, like Eq. 5
         clu = F.kl_div(q.clamp_min(1e-12).log(), p, reduction="batchmean")
         gcn = F.kl_div(z.clamp_min(1e-12).log(), p, reduction="batchmean")
