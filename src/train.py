@@ -37,6 +37,7 @@ def train_sdcn(
     epochs: int = 200,
     lr: float = 1e-3,
     device: str | None = None,
+    recon_loss_mode: str = "mse",
 ) -> dict:
     """Train SDCN full batch (paper Algorithm 1, Eq. 15).
 
@@ -52,11 +53,17 @@ def train_sdcn(
         epochs: Full-graph updates (paper: 200 for KNN graphs, 50 otherwise).
         lr: Adam learning rate.
         device: Torch device; defaults to CUDA when available.
+        recon_loss_mode: Scale of L_res. "mse" (default, as in the authors' code)
+            averages over N*d; "paper" is Eq. 5, ||X - X_hat||_F^2 / (2N).
+            Pretraining always uses Eq. 5.
 
     Returns:
         "pred_z" (SDCN labels) and "pred_q" (SDCN_Q labels) as numpy arrays,
         and "history", one dict of losses per epoch.
     """
+    if recon_loss_mode not in {"mse", "paper"}:
+        raise ValueError(f"recon_loss_mode must be 'mse' or 'paper', got '{recon_loss_mode}'")
+    recon_loss = F.mse_loss if recon_loss_mode == "mse" else reconstruction_loss
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     x = torch.as_tensor(x, dtype=torch.float32, device=device)
     adj = adj.to(device)
@@ -76,8 +83,8 @@ def train_sdcn(
     for _ in range(epochs):
         x_hat, q, z = model(x, adj)
         p = target_distribution(q)
-        res = reconstruction_loss(x, x_hat)
-        # "batchmean": summed over clusters, averaged over samples, like Eq. 5
+        res = recon_loss(x, x_hat)
+        # "batchmean": summed over clusters, averaged over samples, like Eq. 13
         clu = F.kl_div(q.clamp_min(1e-12).log(), p, reduction="batchmean")
         gcn = F.kl_div(z.clamp_min(1e-12).log(), p, reduction="batchmean")
         loss = res + alpha * clu + beta * gcn

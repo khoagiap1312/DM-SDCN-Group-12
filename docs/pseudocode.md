@@ -88,14 +88,14 @@ SDCN_Q lấy nhãn từ argmaxⱼ qᵢⱼ.
 | (3) không nói tầng ẩn và tầng tái tạo có φ hay không | Để tuyến tính (USPS nằm trong [0, 2]) | Giống |
 | (10) dùng Z^(L), nhưng bài nói delivery operator chạy L lần | Trộn H^(L) trước tầng softmax, như trên | Giống |
 | (13), (14) cộng trên mọi mẫu còn (5) chia cho N | Chia cả hai KL cho N | Giống (`batchmean`) |
-| Chuẩn hoá L_res | Theo (5): tổng bình phương / 2N | `F.mse_loss`, tức trung bình trên N·d |
+| Chuẩn hoá L_res (pha train) | Nhóm chốt: MSE trung bình trên N·d (`recon_loss_mode="mse"`); công thức (5) là tuỳ chọn `"paper"`. Pretrain vẫn theo (5) | `F.mse_loss`, tức trung bình trên N·d |
 | Chuẩn hoá ma trận kề | Theo bài: D̃^-½ Ã D̃^-½ (việc của `data.py`) | Theo hàng: D̃^-1 Ã |
 | Số epoch trên đồ thị có sẵn | Theo bài: 50 | 200 cho mọi bộ |
 | Tính lại P | Mỗi vòng | Giống |
 | Bài ghi batch 256 nhưng GCN cần cả đồ thị | Pretrain batch 256, train cả đồ thị | Giống |
 | k của đồ thị KNN | **nhóm cần chốt** | k = 3 (HHAR: 5); USPS dùng đồ thị heat kernel |
 
-**Nhóm cần chốt thêm:** giữ L_res theo bài hay theo code tác giả (xem kết quả bên dưới).
+L_res trong pha train lệch khỏi công thức (5) theo quyết định của nhóm, dựa trên kết quả bên dưới.
 
 ## Kết quả so sánh ACM và USPS
 
@@ -104,7 +104,8 @@ Dữ liệu và đồ thị lấy từ `src/data.py`, độ đo từ `src/metric
 với file của tác giả (đồ thị KNN của USPS trùng `usps3_graph`).
 Hai cấu hình đều dùng autoencoder do nhóm tự pretrain:
 
-- **theo bài**: chuẩn hoá đối xứng, L_res theo (5). Đây là mặc định của code trong repo.
+- **theo bài**: chuẩn hoá đối xứng, L_res theo (5). Đây là `recon_loss_mode="paper"`. Mặc định hiện tại của repo
+  (chuẩn hoá đối xứng, L_res là MSE) là tổ hợp của hai cấu hình và chưa có trong bảng.
 - **theo code tác giả**: chuẩn hoá theo hàng, L_res trung bình trên N·d.
 
 Cột **trọng số tác giả** chỉ để chẩn đoán (cấu hình code tác giả, dùng autoencoder tác giả pretrain sẵn),

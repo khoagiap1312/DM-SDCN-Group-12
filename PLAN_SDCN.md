@@ -65,25 +65,25 @@ Số ngày là đề xuất; chỉnh theo hạn nộp trên Moodle.
 
 ### Giai đoạn 1: Đọc bài và dựng nền (ngày 1–3)
 - [ ] **Cả nhóm:** đọc bài, thống nhất ký hiệu và tên hàm
-- [ ] **NKhoa:** pseudo-code; autoencoder và pretrain (30 epoch, lr 1e-3)
-- [ ] **GKhoa:** dựng repo, W&B; tải 6 tập; dựng đồ thị KNN
-- [ ] **Quân:** nháp bối cảnh, phương pháp tiền nhiệm (DEC, IDEC, GAE), khung IEEE
+- [x] **NKhoa:** pseudo-code; autoencoder và pretrain (30 epoch, lr 1e-3)
+- [x] **GKhoa:** dựng repo, W&B; tải 6 tập; dựng đồ thị KNN
+- [x] **Quân:** nháp bối cảnh, phương pháp tiền nhiệm (DEC, IDEC, GAE), khung IEEE
 
 **Mốc:** load được 6 tập, autoencoder pretrain chạy.
 
 ### Giai đoạn 2: Cài đặt và tái hiện (ngày 4–9)
-- [ ] **NKhoa:** `model.py` đầy đủ, chạy đúng trên ACM và USPS (hạn ngày 6)
-- [ ] **NKhoa:** đối chiếu với code tác giả
-- [ ] **GKhoa:** `metrics.py`, K-means, AE, DEC, IDEC (dùng lại autoencoder của NKhoa)
+- [x] **NKhoa:** `model.py` đầy đủ, chạy đúng trên ACM và USPS (hạn ngày 6)
+- [x] **NKhoa:** đối chiếu với code tác giả
+- [x] **GKhoa:** `metrics.py`, K-means, AE, DEC, IDEC (dùng lại autoencoder của NKhoa)
 - [ ] **Quân:** TN1, bảng bài báo / nhóm / độ lệch tương đối
 
-**Mốc:** notebook 01 chạy sạch.
+**Mốc:** notebook 01 chạy sạch. *(Chưa đạt: notebook 01 và 03 mới là khung TODO.)*
 
 ### Giai đoạn 3: Biến thể, ablation, dữ liệu mới (ngày 10–14)
 - [ ] **Quân:** TN2 và notebook 03
 - [ ] **NKhoa:** ablation loss: α = 0; β = 0; không pretrain autoencoder
 - [ ] **GKhoa:** ablation đồ thị: heat kernel / dot product / cosine; KNN và mutual KNN; bỏ ngẫu nhiên một phần cạnh
-- [ ] **Quân:** phân tích phê bình
+- [x] **Quân:** phân tích phê bình *(bản nháp trong `report/sections/03_critique.tex`; còn các chỗ `[TODO_RESULT]` chờ số liệu)*
 
 **Mốc:** đủ 3 notebook, mọi số liệu có trên W&B.
 
