@@ -81,7 +81,7 @@ Số ngày là đề xuất; chỉnh theo hạn nộp trên Moodle.
 
 ### Giai đoạn 3: Biến thể, ablation, dữ liệu mới (ngày 10–14)
 - [ ] **Quân:** TN2 và notebook 03
-- [ ] **NKhoa:** ablation loss: α = 0; β = 0; không pretrain autoencoder
+- [x] **NKhoa:** ablation loss: α = 0; β = 0; không pretrain autoencoder *(kết quả trong `notebooks/02_ablation_study.ipynb`, 240 run trên W&B)*
 - [ ] **GKhoa:** ablation đồ thị: heat kernel / dot product / cosine; KNN và mutual KNN; bỏ ngẫu nhiên một phần cạnh
 - [x] **Quân:** phân tích phê bình *(bản nháp trong `report/sections/03_critique.tex`; còn các chỗ `[TODO_RESULT]` chờ số liệu)*
 
