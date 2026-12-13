@@ -140,6 +140,49 @@ Nhận xét:
 - Trên ACM, đổi cách chuẩn hoá ma trận kề gần như không đổi kết quả; đổi L_res mới có tác dụng
   (rõ nhất ở SDCN_Q). Trên USPS hai thay đổi được đổi cùng lúc, chưa tách riêng.
 
+## Vì sao DBLP và CITE thấp hơn bài
+
+Ở cấu hình mặc định của repo (chuẩn hoá đối xứng, L_res là MSE, 50 epoch), SDCN trên DBLP và CITE
+chỉ đạt khoảng 47% ACC, thấp hơn cả cột AE + K-means của Bảng 2 (51.43 và 57.08).
+`X`, nhãn và các cạnh của ACM, DBLP, CITE trùng khớp với file của tác giả, nên không phải do dữ liệu.
+
+**Trọng số pretrain** (ACC %, chuẩn hoá đối xứng, MSE). Cột trọng số tác giả chỉ để chẩn đoán,
+**không được dùng làm kết quả của nhóm**.
+
+| | Nhóm pretrain, 50 epoch, 10 seed | Trọng số tác giả, 50 epoch, 3 seed | Trọng số tác giả, 200 epoch, 3 seed | Bài |
+|---|---|---|---|---|
+| DBLP, SDCN | 47.18 ± 4.68 | 67.78 ± 0.99 | 66.58 ± 0.41 | 68.05 |
+| DBLP, SDCN_Q | 45.94 ± 4.89 | 65.79 ± 0.43 | 65.79 ± 0.43 | 65.74 |
+| DBLP, AE + K-means | | 54.42 ± 0.08 | | 51.43 |
+| CITE, SDCN | 46.86 ± 6.61 | 48.91 ± 8.68 | 60.52 ± 4.61 | 65.96 |
+| CITE, SDCN_Q | 51.94 ± 6.90 | 60.08 ± 0.54 | 60.07 ± 0.54 | 61.67 |
+| CITE, AE + K-means | | 59.15 ± 0.05 | | 57.08 |
+
+**Số epoch pretrain và train** (ACC % của SDCN, autoencoder của nhóm, chuẩn hoá đối xứng, 3 seed):
+
+| Epoch pretrain / train | DBLP | CITE |
+|---|---|---|
+| 30 / 50 (đang dùng) | 44.57 ± 2.12 | 47.90 ± 6.76 |
+| 30 / 200 | 43.97 ± 2.17 | 53.18 ± 9.50 |
+| 100 / 50 | 54.94 ± 3.93 | 46.59 ± 2.13 |
+| 100 / 200 | 54.57 ± 3.21 | 57.39 ± 4.87 |
+
+Nhận xét:
+
+- DBLP: chỉ thay trọng số autoencoder là ra số của bài, nên phần model, train, dữ liệu và chuẩn hoá
+  đồ thị không phải nguyên nhân.
+- CITE: SDCN_Q gần khớp bài. Nhãn Z dao động mạnh ở 50 epoch và ở 200 epoch vẫn thấp hơn bài khoảng
+  5 điểm; **chưa rõ nguyên nhân**.
+- Chuẩn hoá theo hàng hay đối xứng chênh dưới 2 điểm trên cả hai bộ (autoencoder của nhóm).
+- Bài và script pretrain của tác giả đều ghi 30 epoch, nhưng autoencoder nhóm pretrain 30 epoch yếu
+  hơn file tác giả phát hành. Không rõ file đó được tạo thế nào. Code huấn luyện của tác giả nạp một
+  file trọng số cố định cho mỗi bộ, điều này khớp với độ lệch chuẩn rất nhỏ trong Bảng 2 (suy đoán).
+- Số epoch trong hai bảng trên được thử để chẩn đoán, có nhìn ACC. Nếu đổi mặc định theo đó thì phải
+  ghi rõ trong báo cáo là khác bài và đã dùng nhãn để chọn.
+
+Các phép đo này chạy bằng script tạm, không nằm trong repo và không log W&B (riêng cột 10 seed lấy từ
+`notebooks/02_ablation_study.ipynb`).
+
 ## Kiểm tra đã chạy
 
 - `python -m tests.test_pretrain`: kích thước, công thức (5), loss giảm.
