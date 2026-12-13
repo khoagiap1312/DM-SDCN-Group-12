@@ -93,7 +93,7 @@ SDCN_Q lấy nhãn từ argmaxⱼ qᵢⱼ.
 | Số epoch trên đồ thị có sẵn | Theo bài: 50 | 200 cho mọi bộ |
 | Tính lại P | Mỗi vòng | Giống |
 | Bài ghi batch 256 nhưng GCN cần cả đồ thị | Pretrain batch 256, train cả đồ thị | Giống |
-| k của đồ thị KNN | **nhóm cần chốt** | k = 3 (HHAR: 5); USPS dùng đồ thị heat kernel |
+| k của đồ thị KNN | k = 3 cho cả USPS, HHAR, Reuters (mặc định trong `data.py`); **HHAR đang khác code tác giả** | k = 3 (HHAR: 5); USPS dùng đồ thị heat kernel |
 
 L_res trong pha train lệch khỏi công thức (5) theo quyết định của nhóm, dựa trên kết quả bên dưới.
 

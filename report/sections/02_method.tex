@@ -1,35 +1,263 @@
 % ============================================================================
-% MỤC 3: PHƯƠNG PHÁP (NKhoa phụ trách - Giai đoạn 4)
-% Tham khảo thống nhất ký hiệu tại docs/pseudocode.md
+% MỤC 3: PHƯƠNG PHÁP (NKhoa phụ trách)
+% Ký hiệu thống nhất với docs/pseudocode.md; số phương trình "(n) của bài" là số
+% trong paper/paper.pdf.
 % ============================================================================
 
-\section{Phương pháp đề xuất}
+\section{Phương pháp}
 \label{sec:method}
 
 \subsection{Ký hiệu và phát biểu bài toán}
-% TODO (NKhoa): Bảng ký hiệu nhất quán theo docs/pseudocode.md và bài toán tối ưu.
+\label{subsec:notation}
+
+Cho $N$ mẫu $\mathbf{X}\in\mathbb{R}^{N\times d}$ và số cụm $K$. Cần gán cho mỗi mẫu $i$ một nhãn $r_i\in\{1,\dots,K\}$ mà không dùng nhãn thật, bằng cách khai thác đồng thời đặc trưng $\mathbf{X}$ và đồ thị $\mathbf{A}$ mô tả quan hệ giữa các mẫu. Ký hiệu dùng trong báo cáo được liệt kê ở Bảng~\ref{tab:notation}. Bài gốc dùng cùng chữ $K$ cho số cụm và số láng giềng; chúng tôi viết $k$ cho số láng giềng.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\caption{Bảng ký hiệu.}
+\label{tab:notation}
+\begin{tabularx}{\columnwidth}{@{}lX@{}}
+\toprule
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\midrule
+$N$, $d$, $K$, $k$ & số mẫu, số chiều, số cụm, số láng giềng KNN \\
+$\mathbf{X}$, $\hat{\mathbf{X}}$ & dữ liệu và bản tái tạo \\
+$\mathbf{A}$, $\tilde{\mathbf{A}}=\mathbf{A}+\mathbf{I}$ & ma trận kề, ma trận kề thêm khuyên \\
+$\hat{\mathbf{A}}=\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\tilde{\mathbf{D}}^{-1/2}$ & ma trận kề chuẩn hóa, $\tilde D_{ii}=\sum_j\tilde A_{ij}$ \\
+$|\mathcal{E}|$ & số cạnh của đồ thị \\
+$L$, $d_\ell$ & số tầng encoder ($L=4$), kích thước tầng $\ell$; $d_0=d$, $d_{L+1}=K$ \\
+$\mathbf{H}^{(\ell)}$ & đầu ra tầng $\ell$ của encoder; $\mathbf{H}^{(0)}=\mathbf{X}$ \\
+$\mathbf{Z}^{(\ell)}$, $\mathbf{Z}$ & đầu ra tầng $\ell$ của GCN; phân phối cụm của GCN \\
+$\mathbf{W}_e^{(\ell)}$, $\mathbf{b}_e^{(\ell)}$, $\mathbf{W}_g^{(\ell)}$ & tham số encoder và GCN \\
+$\boldsymbol{\mu}_j$ & tâm cụm $j$ trong không gian ẩn \\
+$\mathbf{Q}$, $\mathbf{P}$ & phân phối gán mềm, phân phối đích ($N\times K$) \\
+$\varepsilon$, $\alpha$, $\beta$, $\nu$ & $0{,}5$; $0{,}1$; $0{,}01$; $1$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Bài toán tối ưu là tìm tham số autoencoder, tham số GCN và các tâm cụm cực tiểu hóa
+\begin{equation}
+\min_{\mathbf{W}_e,\mathbf{b}_e,\mathbf{W}_d,\mathbf{b}_d,\mathbf{W}_g,\boldsymbol{\mu}}\;
+\mathcal{L}=\mathcal{L}_{res}+\alpha\,\mathrm{KL}(\mathbf{P}\|\mathbf{Q})+\beta\,\mathrm{KL}(\mathbf{P}\|\mathbf{Z}),
+\label{eq:objective}
+\end{equation}
+trong đó $\mathbf{P}$ được tính lại từ $\mathbf{Q}$ ở mỗi vòng lặp và được coi là hằng số khi lấy gradient.
 
 \subsection{Kiến trúc tổng thể và luồng dữ liệu}
-% TODO (NKhoa): Tự vẽ sơ đồ kiến trúc SDCN (TikZ hoặc lưu ảnh tự vẽ vào figures/)
-% Ví dụ chèn hình trong LaTeX:
-% \begin{figure*}[!t]
-%     \centering
-%     \includegraphics[width=0.9\textwidth]{sdcn_architecture.pdf}
-%     \caption{Kiến trúc tổng thể của mô hình SDCN do nhóm tự vẽ lại.}
-%     \label{fig:sdcn_arch}
-% \end{figure*}
+\label{subsec:architecture}
+
+SDCN gồm bốn khối (Hình~\ref{fig:sdcn_arch}): đồ thị KNN (bỏ qua nếu dữ liệu đã có đồ thị), autoencoder, GCN nhận biểu diễn từng tầng của autoencoder qua toán tử truyền dẫn, và mô-đun tự giám sát kép. Cả mạng được huấn luyện trên toàn đồ thị ở mỗi vòng lặp.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2mm]}, font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, minimum width=9mm, minimum height=7mm, inner sep=2pt},
+  g/.style={box, fill=blue!10}, a/.style={box, fill=orange!15},
+  mix/.style={draw, circle, inner sep=0.5pt},
+  loss/.style={->, dashed, red!70!black}]
+  % nhánh GCN
+  \node[g] (A) at (0,2.6) {$\hat{\mathbf{A}},\mathbf{X}$};
+  \node[g] (Z1) at (1.8,2.6) {$\mathbf{Z}^{(1)}$};
+  \node[mix] (m1) at (3.1,2.6) {$+$};
+  \node[g] (Z2) at (4.3,2.6) {$\mathbf{Z}^{(2)}$};
+  \node[mix] (m2) at (5.5,2.6) {$+$};
+  \node[g] (Z3) at (6.7,2.6) {$\mathbf{Z}^{(3)}$};
+  \node[mix] (m3) at (7.9,2.6) {$+$};
+  \node[g] (Z4) at (9.1,2.6) {$\mathbf{Z}^{(4)}$};
+  \node[mix] (m4) at (10.3,2.6) {$+$};
+  \node[g] (Z) at (12.0,2.6) {$\mathbf{Z}$};
+  % nhánh autoencoder
+  \node[a] (X) at (0,0.8) {$\mathbf{X}$};
+  \node[a] (H1) at (3.1,0.8) {$\mathbf{H}^{(1)}$};
+  \node[a] (H2) at (5.5,0.8) {$\mathbf{H}^{(2)}$};
+  \node[a] (H3) at (7.9,0.8) {$\mathbf{H}^{(3)}$};
+  \node[a] (H4) at (10.3,0.8) {$\mathbf{H}^{(4)}$};
+  \node[a] (Xh) at (0,-0.6) {$\hat{\mathbf{X}}$};
+  \node[a, minimum width=45mm] (dec) at (5.5,-0.6) {decoder $2000$-$500$-$500$-$d$};
+  % tự giám sát
+  \node[box] (Q) at (14.4,0.8) {$\mathbf{Q}$};
+  \node[box] (P) at (14.4,1.8) {$\mathbf{P}$};
+
+  \draw[->] (A) -- (Z1);
+  \foreach \i/\j in {1/2,2/3,3/4}{
+    \draw[->] (Z\i) -- (m\i);
+    \draw[->] (m\i) -- (Z\j);
+  }
+  \draw[->] (Z4) -- (m4);
+  \draw[->] (m4) -- node[above] {softmax} (Z);
+  \draw[->] (X) -- (H1);
+  \draw[->] (H1) -- (H2);
+  \draw[->] (H2) -- (H3);
+  \draw[->] (H3) -- (H4);
+  \foreach \i in {1,2,3,4}{ \draw[->] (H\i) -- node[right, pos=0.35] {$\varepsilon$} (m\i); }
+  \draw[->] (H4) |- (dec);
+  \draw[->] (dec) -- (Xh);
+  \draw[->] (H4) -- node[above] {Student-$t$} (Q);
+  \draw[->] ([xshift=2mm]Q.north) -- ([xshift=2mm]P.south);
+  \draw[loss] (P) |- node[above, pos=0.75] {$\mathrm{KL}(\mathbf{P}\|\mathbf{Z})$} (Z);
+  \draw[loss] ([xshift=-2mm]P.south) -- node[left] {$\mathrm{KL}(\mathbf{P}\|\mathbf{Q})$} ([xshift=-2mm]Q.north);
+  \draw[<->, dashed, gray] (X) -- node[right] {$\mathcal{L}_{res}$} (Xh);
+\end{tikzpicture}
+\caption{Kiến trúc SDCN (nhóm tự vẽ). Hàng trên là GCN, hàng giữa là encoder, hàng dưới là decoder. Nút $+$ là toán tử truyền dẫn $(1-\varepsilon)\mathbf{Z}^{(\ell)}+\varepsilon\mathbf{H}^{(\ell)}$; kết quả được nhân $\hat{\mathbf{A}}$ ở tầng GCN kế tiếp. Đường đứt đỏ là hai hàm mất mát tự giám sát.}
+\label{fig:sdcn_arch}
+\end{figure*}
 
 \subsection{Các thành phần kỹ thuật}
-% TODO (NKhoa): Trình bày đủ 3 câu hỏi (làm gì, tại sao cần, hoạt động toán học) cho:
-% 1. Xây dựng đồ thị KNN (Heat kernel, Dot-product)
-% 2. Mô-đun DNN (Autoencoder)
-% 3. Mô-đun GCN và Toán tử truyền dẫn (Delivery Operator)
-% 4. Mô-đun tự giám sát kép (Dual Self-Supervised Module) và hàm mất mát tổng hợp
+\label{subsec:components}
+
+\subsubsection{Đồ thị KNN}
+\emph{Làm gì:} với dữ liệu không có đồ thị, mỗi mẫu được nối với $k$ mẫu giống nó nhất. \emph{Vì sao cần:} GCN chỉ chạy được trên đồ thị, và quan hệ giữa các mẫu là thông tin mà autoencoder không khai thác. \emph{Cách hoạt động:} độ tương đồng là hạt nhân nhiệt cho dữ liệu liên tục hoặc tích vô hướng cho dữ liệu túi từ,
+\begin{equation}
+S^{\text{heat}}_{ij}=e^{-\|\mathbf{x}_i-\mathbf{x}_j\|^2/t},\qquad S^{\text{dot}}_{ij}=\mathbf{x}_j^{\top}\mathbf{x}_i .
+\end{equation}
+Chọn $k$ giá trị lớn nhất theo từng hàng (không tính chính nó), rồi lấy hợp hai chiều để được $\mathbf{A}$ đối xứng. Cài đặt của nhóm dùng cạnh trọng số $0/1$; khi đó $t$ không ảnh hưởng đến kết quả vì thứ tự láng giềng theo hạt nhân nhiệt trùng với thứ tự theo khoảng cách Euclid.
+
+\subsubsection{Mô-đun DNN (autoencoder)}
+\emph{Làm gì:} học biểu diễn từ đặc trưng của từng mẫu. \emph{Vì sao cần:} cung cấp không gian ẩn $10$ chiều để phân cụm, biểu diễn ở nhiều mức để truyền sang GCN, và một ràng buộc tái tạo giữ cho không gian ẩn không bị suy biến. \emph{Cách hoạt động:} kích thước $d$-$500$-$500$-$2000$-$10$ với decoder đối xứng,
+\begin{equation}
+\mathbf{H}^{(\ell)}=\phi\!\left(\mathbf{H}^{(\ell-1)}\mathbf{W}_e^{(\ell)}+\mathbf{b}_e^{(\ell)}\right),\qquad
+\mathcal{L}_{res}=\frac{1}{2N}\|\mathbf{X}-\hat{\mathbf{X}}\|_F^2 ,
+\end{equation}
+với $\phi$ là ReLU. Tầng ẩn $\mathbf{H}^{(L)}$ và tầng tái tạo để tuyến tính (bài không nêu; cách này khớp mã của tác giả). Autoencoder được tiền huấn luyện $30$ epoch (Adam, tốc độ học $10^{-3}$, batch $256$).
+
+\subsubsection{Mô-đun GCN và toán tử truyền dẫn}
+\emph{Làm gì:} lan truyền biểu diễn trên đồ thị. \emph{Vì sao cần:} $\ell$ tầng GCN cho mỗi mẫu nhìn thấy láng giềng cách tối đa $\ell$ bước, tức cấu trúc bậc cao; nhưng GCN sâu làm các nút giống nhau (\emph{over-smoothing})~\cite{li2018oversmoothing}, nên mỗi tầng được bơm thêm biểu diễn của autoencoder. \emph{Cách hoạt động:}
+\begin{align}
+\mathbf{Z}^{(1)}&=\phi\!\left(\hat{\mathbf{A}}\mathbf{X}\mathbf{W}_g^{(1)}\right),\\
+\tilde{\mathbf{Z}}^{(\ell)}&=(1-\varepsilon)\,\mathbf{Z}^{(\ell)}+\varepsilon\,\mathbf{H}^{(\ell)},\quad \ell=1,\dots,L, \label{eq:delivery}\\
+\mathbf{Z}^{(\ell+1)}&=\phi\!\left(\hat{\mathbf{A}}\tilde{\mathbf{Z}}^{(\ell)}\mathbf{W}_g^{(\ell+1)}\right),\quad \ell<L,\\
+\mathbf{Z}&=\mathrm{softmax}\!\left(\hat{\mathbf{A}}\tilde{\mathbf{Z}}^{(L)}\mathbf{W}_g^{(L+1)}\right).
+\end{align}
+Hàng $i$ của $\mathbf{Z}$ là phân phối xác suất trên $K$ cụm. Phương trình (10) của bài viết $\mathbf{Z}^{(L)}$ thay cho $\tilde{\mathbf{Z}}^{(L)}$, nhưng bài cũng nói toán tử truyền dẫn chạy $L$ lần; nhóm trộn $\mathbf{H}^{(L)}$ trước tầng softmax, giống mã của tác giả.
+
+\subsubsection{Mô-đun tự giám sát kép}
+\emph{Làm gì:} tạo tín hiệu giám sát từ chính kết quả gán cụm. \emph{Vì sao cần:} không có nhãn, mà cả autoencoder lẫn GCN đều không tự hướng tới mục tiêu phân cụm. \emph{Cách hoạt động:} độ giống giữa mã ẩn $\mathbf{h}_i$ (hàng $i$ của $\mathbf{H}^{(L)}$) và tâm $\boldsymbol{\mu}_j$ được đo bằng phân phối Student-$t$, rồi được làm sắc nét thành phân phối đích~\cite{xie2016dec}:
+\begin{align}
+q_{ij}&=\frac{(1+\|\mathbf{h}_i-\boldsymbol{\mu}_j\|^2/\nu)^{-\frac{\nu+1}{2}}}{\sum_{j'}(1+\|\mathbf{h}_i-\boldsymbol{\mu}_{j'}\|^2/\nu)^{-\frac{\nu+1}{2}}},\\
+p_{ij}&=\frac{q_{ij}^2/f_j}{\sum_{j'}q_{ij'}^2/f_{j'}},\qquad f_j=\sum_i q_{ij}.
+\end{align}
+Bình phương $q_{ij}$ tăng trọng số cho các phép gán đã tự tin; chia cho $f_j$ hạn chế cụm lớn lấn át cụm nhỏ. Cùng một $\mathbf{P}$ giám sát cả hai nhánh:
+\begin{equation}
+\mathcal{L}_{clu}=\mathrm{KL}(\mathbf{P}\|\mathbf{Q}),\qquad \mathcal{L}_{gcn}=\mathrm{KL}(\mathbf{P}\|\mathbf{Z}),
+\end{equation}
+với $\mathrm{KL}(\mathbf{P}\|\mathbf{R})=\frac1N\sum_{i,j}p_{ij}\log(p_{ij}/r_{ij})$. Công thức của bài không chia cho $N$; nhóm chia, giống mã của tác giả. Hàm mất mát tổng là~\eqref{eq:objective}: $\alpha$ điều chỉnh mức gom cụm trong không gian ẩn, $\beta$ nhỏ để GCN không làm xáo trộn không gian đó. Nhãn cuối là $r_i=\arg\max_j z_{ij}$ (SDCN); lấy $\arg\max_j q_{ij}$ cho biến thể SDCN$_Q$. Toàn bộ quy trình ở Thuật toán~\ref{alg:sdcn}.
+
+\begin{algorithm}[!t]
+\caption{Huấn luyện SDCN}
+\label{alg:sdcn}
+\footnotesize
+\begin{algorithmic}[1]
+\Statex \textbf{Vào:} $\mathbf{X}$, $\mathbf{A}$, $K$, số vòng lặp $T$
+\Statex \textbf{Ra:} nhãn cụm $r$
+\State Tính $\hat{\mathbf{A}}$; tiền huấn luyện autoencoder
+\State $\boldsymbol{\mu}\gets$ $K$-means trên $\mathbf{H}^{(L)}$ (20 lần khởi tạo)
+\State Khởi tạo ngẫu nhiên $\mathbf{W}_g^{(1)},\dots,\mathbf{W}_g^{(L+1)}$
+\For{$t=1,\dots,T$}
+  \State Tính $\mathbf{H}^{(1)},\dots,\mathbf{H}^{(L)}$, $\hat{\mathbf{X}}$
+  \State Tính $\mathbf{Q}$, rồi $\mathbf{P}$
+  \State $\mathbf{Z}^{(1)}\gets\phi(\hat{\mathbf{A}}\mathbf{X}\mathbf{W}_g^{(1)})$
+  \For{$\ell=1,\dots,L$}
+    \State $\tilde{\mathbf{Z}}^{(\ell)}\gets(1-\varepsilon)\mathbf{Z}^{(\ell)}+\varepsilon\mathbf{H}^{(\ell)}$
+    \State $\mathbf{Z}^{(\ell+1)}\gets$ tầng GCN thứ $\ell+1$ áp lên $\tilde{\mathbf{Z}}^{(\ell)}$
+  \EndFor
+  \State $\mathbf{Z}\gets\mathbf{Z}^{(L+1)}$ \Comment{tầng cuối dùng softmax}
+  \State Cập nhật mọi tham số và $\boldsymbol{\mu}$ theo $\nabla\mathcal{L}$ (Adam)
+\EndFor
+\State \Return $r_i=\arg\max_j z_{ij}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Khác biệt giữa công thức của bài và cài đặt của nhóm}
+Khi huấn luyện đồng thời, nhóm dùng sai số bình phương trung bình trên cả $N$ và $d$ (như mã tác giả) thay cho $\mathcal{L}_{res}$ ở trên; giai đoạn tiền huấn luyện vẫn dùng đúng công thức của bài. Hai cách chênh nhau $d/2$ lần, nên khi giữ nguyên $\alpha,\beta$, lựa chọn này làm hai số hạng KL nặng hơn đáng kể so với công thức (15) của bài. Ma trận kề được chuẩn hóa đối xứng như trên (mã tác giả chuẩn hóa theo hàng). Số epoch là $200$ với đồ thị KNN và $50$ với đồ thị có sẵn; tốc độ học $10^{-3}$, riêng Reuters và Citeseer $10^{-4}$.
 
 \subsection{Phân tích lý thuyết}
-% TODO (NKhoa): Trình bày và giải thích trực quan Định nghĩa 1-3 và Định lý 1-2.
-% Có thể dùng sẵn môi trường \begin{definition}...\end{definition} và \begin{theorem}...\end{theorem}.
+\label{subsec:theory}
+
+\subsubsection{Ba định nghĩa}
+
+\begin{definition}[Điều chuẩn đồ thị~\cite{belkin2003laplacian}]
+Với trọng số cạnh $w_{ij}$, cực tiểu hóa $\sum_{ij}\frac12\|\mathbf{h}_i-\mathbf{h}_j\|_2^2\,w_{ij}$.
+\end{definition}
+Trực quan: hai nút nối bằng cạnh nặng phải có biểu diễn gần nhau.
+
+\begin{definition}[Độ tương đồng bậc hai]
+$s_{ij}=\dfrac{\mathbf{a}_i^{\top}\mathbf{a}_j}{\|\mathbf{a}_i\|\,\|\mathbf{a}_j\|}=\dfrac{c_{ij}}{\sqrt{d_i d_j}}$, với $\mathbf{a}_i$ là cột $i$ của ma trận kề, $d_i$ là bậc và $c_{ij}$ là số láng giềng chung.
+\end{definition}
+Trực quan: hai nút có thể không nối trực tiếp nhưng vẫn giống nhau nếu có nhiều láng giềng chung.
+
+\begin{definition}[Điều chuẩn đồ thị bậc hai]
+Cực tiểu hóa $\sum_{i,j}\frac12\|\mathbf{h}_i-\mathbf{h}_j\|_2^2\,s_{ij}$.
+\end{definition}
+
+\subsubsection{Định lý 1}
+
+\begin{theorem}
+Một tầng GCN áp lên biểu diễn của DNN thực hiện xấp xỉ điều chuẩn đồ thị bậc hai.
+\end{theorem}
+
+Định lý được chứng minh với $\phi(x)=x$ và $\mathbf{W}=\mathbf{I}$. Chúng tôi trình bày lại ở dạng gọn hơn bài. Gọi $\mathcal{N}_i$ là tập láng giềng của $i$ kể cả chính nó, $d_i=|\mathcal{N}_i|$, $c=|\mathcal{N}_i\cap\mathcal{N}_j|$. Đầu ra của nút $i$ là $\hat{\mathbf{h}}_i=\sum_{p\in\mathcal{N}_i}\mathbf{h}_p/\sqrt{d_i d_p}=(\mathbf{S}+\mathbf{D}_i)/\sqrt{d_i}$, trong đó $\mathbf{S}$ là tổng $\mathbf{h}_p/\sqrt{d_p}$ trên các láng giềng chung và $\mathbf{D}_i$ là tổng đó trên các láng giềng riêng của $i$. Đặt $M=\max_p\|\mathbf{h}_p\|/\sqrt{d_p}$; bất đẳng thức tam giác cho
+\begin{multline}
+\|\hat{\mathbf{h}}_i-\hat{\mathbf{h}}_j\|\le M\Big(c\,\Big|\tfrac{1}{\sqrt{d_i}}-\tfrac{1}{\sqrt{d_j}}\Big|\\
++\tfrac{d_i-c}{\sqrt{d_i}}+\tfrac{d_j-c}{\sqrt{d_j}}\Big).
+\end{multline}
+Khi $d_i=d_j=d$, vế phải rút thành $2M\sqrt{d}\,(1-s_{ij})$, với $s_{ij}=c/d$ tính trên đồ thị đã thêm khuyên. \emph{Ý nghĩa:} hai nút càng chung nhiều láng giềng thì cận trên của khoảng cách giữa hai đầu ra GCN càng nhỏ; khi $s_{ij}=1$ thì hai đầu ra trùng nhau.
+
+\emph{Phạm vi của kết luận:} đây là cận trên của khoảng cách, không phải một số hạng được tối ưu, nên chữ ``điều chuẩn'' chỉ mang nghĩa tương tự Định nghĩa 3. Cận cũng giả định mạng tuyến tính và $\mathbf{W}=\mathbf{I}$.
+
+\subsubsection{Định lý 2}
+
+\begin{theorem}
+Biểu diễn mà SDCN học được tương đương tổng các biểu diễn mang thông tin cấu trúc ở những bậc khác nhau.
+\end{theorem}
+
+Với $\phi$ tuyến tính, đặt $\mathbf{M}_\ell=\mathbf{W}_g^{(\ell)}\mathbf{W}_g^{(\ell+1)}\cdots\mathbf{W}_g^{(L+1)}$ và khai triển đệ quy từ tầng đầu đến tầng cuối (trước softmax) ta được
+\begin{multline}
+\mathbf{Z}^{(L+1)}=(1-\varepsilon)^{L}\hat{\mathbf{A}}^{L+1}\mathbf{X}\mathbf{M}_1\\
++\varepsilon\sum_{\ell=1}^{L}(1-\varepsilon)^{L-\ell}\hat{\mathbf{A}}^{L-\ell+1}\mathbf{H}^{(\ell)}\mathbf{M}_{\ell+1}.
+\label{eq:unrolled}
+\end{multline}
+Số hạng đầu là đầu ra của GCN thuần, chịu over-smoothing, và bị thu nhỏ bởi $(1-\varepsilon)^L=1/16$. Số hạng sau trộn biểu diễn các tầng DNN qua số bước lan truyền khác nhau: $\mathbf{H}^{(4)}$ đi một bước với hệ số $0{,}5$, còn $\mathbf{H}^{(1)}$ đi bốn bước với hệ số $0{,}0625$. Trọng số giảm theo cấp số nhân khi số bước tăng, đó là lý do trực quan khiến over-smoothing được giảm. Ý tưởng này gần với Personalized PageRank~\cite{klicpera2019appnp}, nhưng mỗi bậc đi kèm một biểu diễn riêng.
+
+\emph{Hai điểm chúng tôi đính chính so với bài.} (i) Công thức (22) của bài ghép $\mathbf{H}^{(\ell)}$ với $\hat{\mathbf{A}}^{\ell}$ và hệ số $(1-\varepsilon)^{\ell-1}$; khai triển trực tiếp cho thấy phải là $\hat{\mathbf{A}}^{L-\ell+1}$ và $(1-\varepsilon)^{L-\ell}$: tầng nông nhất được lan truyền xa nhất, không phải gần nhất. (ii) Bài giả thiết $\mathbf{W}_g^{(\ell)}=\mathbf{I}$, nhưng các tầng có kích thước khác nhau ($500$, $2000$, $10$) nên không thể cộng các $\mathbf{H}^{(\ell)}$ theo cách đó; giữ lại $\mathbf{M}_\ell$ như trên thì công thức đúng với trọng số bất kỳ. Cả~\eqref{eq:unrolled} lẫn cận ở Định lý~1 đã được nhóm kiểm tra bằng số trên một đồ thị ngẫu nhiên nhỏ. Mọi kết luận vẫn chỉ áp dụng cho mạng tuyến tính.
 
 \subsection{Phân tích độ phức tạp}
-% TODO (NKhoa): Tự phân tích lại độ phức tạp thời gian & không gian, so sánh với bài báo và các phương pháp tiền nhiệm.
+\label{subsec:complexity}
 
+Đặt $\Pi=\sum_{\ell=1}^{L}d_{\ell-1}d_\ell$ (encoder), $\Pi_g=\sum_{\ell=1}^{L+1}d_{\ell-1}d_\ell$ và $\Sigma_g=\sum_{\ell=1}^{L+1}d_\ell$ (GCN). Một vòng huấn luyện toàn đồ thị gồm:
+\begin{itemize}
+  \item Autoencoder: $O(N\Pi)$; decoder đối xứng chỉ đổi hằng số.
+  \item GCN: nhân trọng số $\mathbf{H}\mathbf{W}$ tốn $O(N\Pi_g)$, rồi nhân với ma trận thưa $\hat{\mathbf{A}}$ (có $O(|\mathcal{E}|+N)$ phần tử khác không) tốn $O((|\mathcal{E}|+N)\Sigma_g)$.
+  \item $\mathbf{Q}$, $\mathbf{P}$ và ba hàm mất mát: $O(NKd_L+Nd)$.
+\end{itemize}
+Vì $\Pi\le\Pi_g$ (sai khác tầng cuối $d_LK$) và $d\le\Pi_g$, tổng thời gian mỗi vòng là
+\begin{equation}
+O\!\left(N\Pi_g+(|\mathcal{E}|+N)\,\Sigma_g+NKd_L\right),
+\end{equation}
+tuyến tính theo $N$ và $|\mathcal{E}|$. Chi phí chuẩn bị gồm: dựng đồ thị KNN bằng cách tính tương đồng mọi cặp, $O(N^2d)$ (với KNN, $|\mathcal{E}|\le Nk$); tiền huấn luyện $O(T_{pre}N\Pi)$; khởi tạo $K$-means $O(RIKNd_L)$ với $R=20$ lần khởi tạo và $I$ vòng lặp.
+
+Về bộ nhớ: tham số $O(\Pi_g)$ (mô hình của nhóm có từ $4{,}2$ triệu tham số trên USPS đến $9{,}4$ triệu trên Citeseer, GCN chiếm khoảng một phần ba); vì huấn luyện toàn đồ thị nên phải giữ kích hoạt của mọi tầng cho mọi mẫu, $O(N(d+\Sigma_g))$; đồ thị thưa $O(|\mathcal{E}|+N)$.
+
+\textbf{So với bài báo.} Mục 3.6 của bài ghi $O(Nd^2d_1^2\cdots d_L^2+|\mathcal{E}|dd_1\cdots d_L+NK+N\log N)$. Theo chúng tôi: (i) chi phí các tầng phải \emph{cộng} chứ không nhân, vì các tầng được tính lần lượt; (ii) số hạng $N\log N$ không ứng với phép tính nào trong vòng lặp của SDCN (lấy $\arg\max$ chỉ tốn $O(NK)$); (iii) bài không tính việc dựng đồ thị KNN, vốn bậc hai theo $N$, nên khẳng định ``tuyến tính theo số mẫu'' chỉ đúng cho phần huấn luyện.
+
+\textbf{So với phương pháp tiền nhiệm} (Bảng~\ref{tab:complexity}). So với IDEC, SDCN tốn thêm một nhánh GCN cỡ tương đương encoder và phải huấn luyện toàn đồ thị, trong khi DEC và IDEC chạy được theo mini-batch. GAE với bộ giải mã tích vô hướng đầy đủ tốn bậc hai theo $N$ cả thời gian lẫn bộ nhớ, còn SDCN không tái tạo $\mathbf{A}$.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Độ phức tạp một vòng huấn luyện. $B$: cỡ batch; $m_1,m_2$: kích thước hai tầng GCN của GAE.}
+\label{tab:complexity}
+\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.3cm}@{}}
+\toprule
+\textbf{Phương pháp} & \textbf{Thời gian} & \textbf{Bộ nhớ làm việc} \\
+\midrule
+$K$-means & $O(NKd)$ & $O(NK+Kd)$ \\
+DEC, IDEC & $O(N\Pi+NKd_L)$ & $O(Bd+NK)$ ngoài tham số và $\mathbf{X}$ \\
+GAE & $O(Ndm_1+|\mathcal{E}|(m_1+m_2)+N^2m_2)$ & $O(N^2)$ \\
+SDCN & $O(N\Pi_g+(|\mathcal{E}|+N)\Sigma_g+NKd_L)$ & $O(N(d+\Sigma_g)+|\mathcal{E}|)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -88,7 +88,7 @@ Số ngày là đề xuất; chỉnh theo hạn nộp trên Moodle.
 **Mốc:** đủ 3 notebook, mọi số liệu có trên W&B.
 
 ### Giai đoạn 4: Báo cáo và đóng gói (ngày 15–18)
-- [ ] **NKhoa:** mục Phương pháp, sơ đồ, Định lý 1–2, độ phức tạp
+- [x] **NKhoa:** mục Phương pháp, sơ đồ, Định lý 1–2, độ phức tạp *(trong `report/sections/02_method.tex`; chưa biên dịch thử LaTeX)*
 - [ ] **GKhoa:** mục Thực nghiệm, README, `requirements.txt`, xuất `.ipynb` và gắn link Colab
 - [ ] **Quân:** các mục còn lại, ghép `Report.pdf`
 - [ ] **Cả nhóm:** chạy lại từ môi trường sạch (Colab: Restart and run all), mở thử link ẩn danh, ôn vấn đáp, nộp
