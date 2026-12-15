@@ -13,6 +13,10 @@ data/*
 !data/.gitkeep
 figures/*
 !figures/.gitkeep
+!figures/mse200/
+!figures/mse200/**
+!figures/new_dataset/
+!figures/new_dataset/**
 *.pt
 *.pth
 *.ckpt

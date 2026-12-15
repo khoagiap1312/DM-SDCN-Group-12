@@ -16,48 +16,50 @@ Nhằm kiểm chứng khả năng tổng quát hóa của SDCN ngoài sáu tập
 
 \begin{table}[!t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
 \caption{Thống kê hai tập dữ liệu mới dùng để đánh giá khả năng tổng quát hóa.}
 \label{tab:new_datasets_stats}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 \textbf{Tập dữ liệu} & \textbf{Loại} & \textbf{Số mẫu} & \textbf{Số lớp} & \textbf{Số chiều} & \textbf{Đồ thị} \\
 \midrule
-Cora              & Đồ thị & 2.708  & 7  & 1.433 & Có sẵn \\
-Fashion-MNIST 10k & Ảnh    & 10.000 & 10 & 784   & KNN (Heat) \\
+Cora              & Đồ thị & 2.708  & 7  & 1.433 & Gốc (5.278 cạnh) \\
+Fashion-MNIST 10k & Ảnh    & 10.000 & 10 & 784   & KNN (\textit{heat}, $k{=}3$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{table}[!t]
+\begin{table*}[!t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\caption{Kết quả phân cụm trên hai tập dữ liệu mới (trung bình $\pm$ độ lệch chuẩn qua các lần chạy với seed cố định).}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Kết quả phân cụm trên hai tập dữ liệu mới (mean$\pm$std qua 10~seeds, cấu hình \texttt{mse200}).}
 \label{tab:new_datasets_results}
-\begin{tabular}{@{}llcccc@{}}
+\begin{tabular}{@{}llcccccc@{}}
 \toprule
-\textbf{Tập} & \textbf{Phương pháp} & \textbf{ACC} & \textbf{NMI} & \textbf{ARI} & \textbf{F1} \\
+\textbf{Tập} & \textbf{Phương pháp} & \textbf{ACC (\%)} & \textbf{NMI (\%)} & \textbf{ARI (\%)} & \textbf{F1 (\%)} & \textbf{Sil.\ ($X$)} & \textbf{Sil.\ (emb)} \\
 \midrule
-\multirow{6}{*}{Cora}
- & $K$-means     & -- & -- & -- & -- \\
- & AE+$K$-means  & -- & -- & -- & -- \\
- & DEC           & -- & -- & -- & -- \\
- & IDEC          & -- & -- & -- & -- \\
- & $\text{SDCN}_Q$ & -- & -- & -- & -- \\
- & \textbf{SDCN} & -- & -- & -- & -- \\
+\multirow{7}{*}{Cora}
+ & $K$-means     & -- & -- & -- & -- & -- & -- \\
+ & AE+$K$-means  & -- & -- & -- & -- & -- & -- \\
+ & DEC           & -- & -- & -- & -- & -- & -- \\
+ & IDEC          & -- & -- & -- & -- & -- & -- \\
+ & GAE           & -- & -- & -- & -- & -- & -- \\
+ & $\text{SDCN}_Q$ & -- & -- & -- & -- & -- & -- \\
+ & \textbf{SDCN} & -- & -- & -- & -- & -- & -- \\
 \midrule
-\multirow{6}{*}{\shortstack[l]{Fashion-\\MNIST 10k}}
- & $K$-means     & -- & -- & -- & -- \\
- & AE+$K$-means  & -- & -- & -- & -- \\
- & DEC           & -- & -- & -- & -- \\
- & IDEC          & -- & -- & -- & -- \\
- & $\text{SDCN}_Q$ & -- & -- & -- & -- \\
- & \textbf{SDCN} & -- & -- & -- & -- \\
+\multirow{7}{*}{Fashion-MNIST 10k}
+ & $K$-means     & -- & -- & -- & -- & -- & -- \\
+ & AE+$K$-means  & -- & -- & -- & -- & -- & -- \\
+ & DEC           & -- & -- & -- & -- & -- & -- \\
+ & IDEC          & -- & -- & -- & -- & -- & -- \\
+ & GAE           & -- & -- & -- & -- & -- & -- \\
+ & $\text{SDCN}_Q$ & -- & -- & -- & -- & -- & -- \\
+ & \textbf{SDCN} & -- & -- & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 % TODO (Quân - Giai đoạn 3 & 4):
 % 1. Điền số liệu thật từ notebooks/03_new_dataset.ipynb (và W&B) vào Bảng~\ref{tab:new_datasets_results}.

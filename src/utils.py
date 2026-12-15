@@ -165,3 +165,86 @@ def save_figure(fig: Any, path: str | Path, dpi: int = 300) -> Path:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
     return out_path
+
+def save_paper_table(
+    df: Any,
+    title: str,
+    out_path: str | Path,
+    figsize: tuple[float, float] = (13, 7.5),
+    bold_row_max: bool = False,
+    group_size: int | None = 4,
+    metric_col_start: int = 2,
+) -> Path:
+    """Save a DataFrame as a publication-style booktabs table image.
+
+    Args:
+        df: Tabular ``pandas.DataFrame`` to render.
+        title: Title displayed above the table.
+        out_path: Output image path.
+        figsize: Matplotlib figure size ``(width, height)`` in inches.
+        bold_row_max: If True, bold the maximum numeric value in each row
+            starting from column ``metric_col_start``.
+        group_size: Draw a horizontal divider after every ``group_size`` data
+            rows (e.g., 4 metrics per dataset). Pass ``None`` to disable.
+        metric_col_start: First column index included when finding row maxima.
+
+    Returns:
+        Resolved ``Path`` to the saved image file.
+    """
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.axis("off")
+
+    n_rows, n_cols = df.shape
+    tbl = ax.table(cellText=df.values, colLabels=df.columns, loc="center", cellLoc="center")
+    tbl.auto_set_font_size(False)
+    tbl.set_fontsize(9.5)
+    tbl.scale(1.0, 1.45)
+
+    # Find the column with the largest value in each row (when bold_row_max=True)
+    row_best_col = {}
+    if bold_row_max:
+        for r in range(n_rows):
+            best_c, best_v = None, -1e9
+            for c in range(metric_col_start, n_cols):
+                try:
+                    v = float(str(df.iat[r, c]).split("±")[0])
+                    if v > best_v:
+                        best_v, best_c = v, c
+                except ValueError:
+                    pass
+            if best_c is not None:
+                row_best_col[r] = best_c
+
+    for (r, c), cell in tbl.get_celld().items():
+        cell.set_facecolor("white")
+        cell.set_edgecolor("#444444")
+        edges = ""
+
+        if r == 0:
+            edges = "TB"
+            cell.set_linewidth(1.3)
+            cell.set_text_props(weight="bold", color="#111111")
+        else:
+            if r == n_rows:
+                edges += "B"
+                cell.set_linewidth(1.3)
+            elif group_size and r % group_size == 0:
+                edges += "B"
+                cell.set_linewidth(0.7)
+            if c == 0:
+                cell.set_text_props(weight="bold")
+            if c == 1:
+                edges += "R"
+                cell.set_linewidth(0.7)
+            if row_best_col.get(r - 1) == c:
+                cell.set_text_props(weight="bold")
+
+        cell.visible_edges = edges if edges else "open"
+
+    ax.set_title(title, fontsize=11.5, weight="bold", pad=12)
+    out = save_figure(fig, out_path)
+    plt.close(fig)
+    print(f"Đã lưu bảng ảnh tại: {out}")
+    return out
