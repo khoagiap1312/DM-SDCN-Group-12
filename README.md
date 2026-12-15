@@ -29,22 +29,24 @@ thực nghiệm và báo cáo các thí nghiệm của nhóm về SDCN.
 
 ```text
 .
+├── README.md             # Chỉ mục: thành viên, phân công, bảng ánh xạ Colab/W&B, SHA-256
+├── Report.pdf            # Báo cáo hoàn chỉnh (chuẩn IEEE conference)
+├── requirements.txt      # Thư viện Python cần thiết
 ├── data/                 # Dữ liệu cục bộ; không commit dữ liệu thực nghiệm
-├── figures/              # Hình sinh ra trong quá trình thực nghiệm
+├── figures/              # Hình sinh ra trong quá trình thực nghiệm (mse200/, new_dataset/)
 ├── notebooks/            # Notebook chạy trên Google Colab
-├── paper/                # Bài báo tham khảo
+├── paper/                # Bài báo tham khảo (paper.pdf)
+├── report/               # Mã nguồn LaTeX của Report.pdf
 └── src/                  # Mã nguồn mô hình, huấn luyện, dữ liệu và đánh giá
 ```
 
-### Notebook thực nghiệm
+### Bảng ánh xạ Notebook – Google Colab – Weights & Biases
 
-- `notebooks/01_main_experiments.ipynb`: TN1 (Bảng 2 trên sáu tập dữ liệu) và
-  TN2 (các biến thể Hình 2, Bảng 3).
-- `notebooks/02_ablation_study.ipynb`: ablation tự thiết kế cho loss và đồ thị.
-- `notebooks/03_new_dataset.ipynb`: đánh giá trên Cora và Fashion-MNIST (10k).
-
-Các notebook là khung thực nghiệm ban đầu. Cần điền cấu hình, tập dữ liệu và
-phần triển khai trước khi chạy; không chứa kết quả giả định.
+| Notebook | Nội dung | Link Google Colab (`main`) | Bộ lọc trên W&B ([`dm-sdcn-group-12`](https://wandb.ai/khoagiap1312-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/dm-sdcn-group-12)) |
+| --- | --- | --- | --- |
+| [`01_main_experiments.ipynb`](notebooks/01_main_experiments.ipynb) | TN1 (Bảng 2, 6 tập) & TN2 (Hình 2, Bảng 3, chẩn đoán) | [Mở trên Colab](https://colab.research.google.com/github/khoagiap1312/DM-SDCN-Group-12/blob/main/notebooks/01_main_experiments.ipynb) | Tag `mse200` + `tn1` / `tn2` (nhóm `tn1-mse200-*`, `tn2-mse200-*`) |
+| [`02_ablation_study.ipynb`](notebooks/02_ablation_study.ipynb) | Ablation tự thiết kế: hàm mất mát (240 runs) & đồ thị (270 runs) | [Mở trên Colab](https://colab.research.google.com/github/khoagiap1312/DM-SDCN-Group-12/blob/main/notebooks/02_ablation_study.ipynb) | Tag `ablation-loss` và `ablation-graph` (`ablation-graph-knn`, `ablation-graph-drop`) |
+| [`03_new_dataset.ipynb`](notebooks/03_new_dataset.ipynb) | Đánh giá tổng quát hóa trên `Cora` & `Fashion-MNIST 10k` (TN3) | [Mở trên Colab](https://colab.research.google.com/github/khoagiap1312/DM-SDCN-Group-12/blob/main/notebooks/03_new_dataset.ipynb) | Tag `tn3`, `new_dataset`, `mse200` (nhóm `tn3-mse200-*`) |
 
 ## Thiết lập trên Colab
 
@@ -65,9 +67,9 @@ không commit vào `data/`.
 Toàn bộ checkpoint tiền huấn luyện, kết quả thô JSON/CSV và hình ảnh thực nghiệm (cấu hình chuẩn `mse200`) được lưu trữ công khai để đối chiếu trực tiếp tại:
 
 - **Google Drive:** [`DM-SDCN-Group-12`](https://drive.google.com/drive/folders/1Phaumef3SlEurbKgkois562MlQgbKnKn)
-  - `checkpoints/`: 60 điểm kiểm tra tiền huấn luyện Autoencoder (`*_ae_seed0..9.pt`) cho 6 tập dữ liệu chuẩn.
-  - `results/`: 18 tệp kết quả thô JSON/CSV của TN1, TN2 (`mse200`), bảng đối chiếu độ lệch tương đối ($\Delta\%$) và 4 chẩn đoán định lượng (`diag_*`).
-  - `figures/`: 6 hình/bảng ảnh độ phân giải cao (300 DPI) tương ứng (`tn1_table2.png`, `tn1_comparison_delta.png`, `tn2_fig2_variants.png`, `tn2_table3_layers.png`, `tn2_table3_comparison_delta.png`, `tn2_table3_diagnostic.png`).
+  - `checkpoints/`: 80 điểm kiểm tra tiền huấn luyện Autoencoder (`*_ae_seed0..9.pt`: 60 cho 6 tập benchmark chuẩn + 20 cho `Cora` và `Fashion-MNIST 10k`).
+  - `results/`: 23 tệp kết quả thô JSON/CSV của TN1, TN2 (`mse200`), 4 chẩn đoán định lượng (`diag_*`) và TN3 (`tn3_*`).
+  - `figures/`: 10 hình/bảng ảnh độ phân giải cao (300 DPI) của TN1/TN2 (`tn1_*`, `tn2_*`) và TN3 (`tn3_*`), kèm 2 hình ablation đồ thị (`ablation_graph_knn.png`, `ablation_graph_edge_drop.png`) trong `figures/` của repository.
 - **Đối chiếu từng seed trên W&B:** Lọc theo tag `mse200` trong project [`dm-sdcn-group-12`](https://wandb.ai/khoagiap1312-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/dm-sdcn-group-12).
 
 ## Dữ liệu và kiểm tra toàn vẹn (SHA-256)

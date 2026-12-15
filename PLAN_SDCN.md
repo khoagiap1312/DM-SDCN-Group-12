@@ -82,18 +82,18 @@ Số ngày là đề xuất; chỉnh theo hạn nộp trên Moodle.
 
 ### Giai đoạn 3: Biến thể, ablation, dữ liệu mới (ngày 10–14)
 
-- [ ] **Quân:** TN2 và notebook 03
+- [x] **Quân:** TN2 và notebook 03 *(đã chạy sạch trên Colab T4, đủ ảnh & JSON/CSV)*
 - [x] **NKhoa:** ablation loss: α = 0; β = 0; không pretrain autoencoder *(kết quả trong `notebooks/02_ablation_study.ipynb`, 240 run trên W&B)*
 - [x] **GKhoa:** ablation đồ thị: heat kernel / dot product / cosine; KNN và mutual KNN; bỏ ngẫu nhiên một phần cạnh *(kết quả trong `notebooks/02_ablation_study.ipynb`, 270 run trên W&B, 2 hình trong `figures/`)*
-- [x] **Quân:** phân tích phê bình *(bản nháp trong `report/sections/03_critique.tex`; còn các chỗ `[TODO_RESULT]` chờ số liệu)*
+- [x] **Quân:** phân tích phê bình *(hoàn thiện đầy đủ dẫn chứng trong `report/sections/03_critique.tex`)*
 
 **Mốc:** đủ 3 notebook, mọi số liệu có trên W&B.
 
 ### Giai đoạn 4: Báo cáo và đóng gói (ngày 15–18)
-- [x] **NKhoa:** mục Phương pháp, sơ đồ, Định lý 1–2, độ phức tạp *(trong `report/sections/02_method.tex`; chưa biên dịch thử LaTeX)*
-- [ ] **GKhoa:** mục Thực nghiệm, README, `requirements.txt`, xuất `.ipynb` và gắn link Colab
-- [ ] **Quân:** các mục còn lại, ghép `Report.pdf`
-- [ ] **Cả nhóm:** chạy lại từ môi trường sạch (Colab: Restart and run all), mở thử link ẩn danh, ôn vấn đáp, nộp
+- [x] **NKhoa:** mục Phương pháp, sơ đồ, Định lý 1–2, độ phức tạp *(trong `report/sections/02_method.tex`)*
+- [x] **GKhoa:** mục Thực nghiệm, README, `requirements.txt`, gắn link Colab/W&B *(đã hoàn thiện mục Ablation trong `04a_experiments.tex` và bảng ánh xạ trong `README.md`)*
+- [x] **Quân:** các mục còn lại (`00_abstract.tex`, `04b_new_dataset.tex`, `05_conclusion.tex`), ghép `Report.pdf`
+- [ ] **Cả nhóm:** chạy lại từ môi trường sạch trên nhánh `main` (Colab: Restart and run all, lưu output `02_ablation_study.ipynb`), mở thử link ẩn danh, ôn vấn đáp, nộp
 
 ## 5. Cấu trúc repo
 

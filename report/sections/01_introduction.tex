@@ -87,7 +87,7 @@ Theo cách hiểu và hệ thống hóa của nhóm, các đóng góp của Bo v
 
 Do hạn chế về thời gian và tài nguyên tính toán khi lặp lại 10 lần chạy trên nhiều cấu hình, nhóm lựa chọn \textbf{phạm vi tái hiện cốt lõi} gồm hai thực nghiệm trọng tâm nhất của bài báo:
 \begin{enumerate}
-    \item \textbf{Thực nghiệm 1 (TN1 -- Tái hiện Bảng~2):} So sánh hiệu năng chính của SDCN, $\text{SDCN}_Q$ với các phương pháp nền tự cài đặt ($K$-means, AE+$K$-means, DEC, IDEC) trên đầy đủ cả 6 tập dữ liệu (trung bình $\pm$ độ lệch chuẩn qua 10 lần chạy), nhằm kiểm chứng trực tiếp khẳng định trung tâm của bài báo.
+    \item \textbf{Thực nghiệm 1 (TN1 -- Tái hiện Bảng~2):} So sánh hiệu năng chính của SDCN, $\text{SDCN}_Q$ với các phương pháp nền tự cài đặt ($K$-means, AE+$K$-means, DEC, IDEC, GAE) trên đầy đủ cả 6 tập dữ liệu (trung bình $\pm$ độ lệch chuẩn qua 10 lần chạy), nhằm kiểm chứng trực tiếp khẳng định trung tâm của bài báo.
     \item \textbf{Thực nghiệm 2 (TN2 -- Tái hiện Hình~2 và Bảng~3):} Kiểm chứng vai trò của toán tử truyền dẫn và mô-đun GCN (so sánh SDCN với SDCN-w/o và SDCN-MLP), cũng như ảnh hưởng của số tầng lan truyền $L \in \{1, 2, 3, 4\}$ trên các tập đồ thị gốc --- hai thí nghiệm trực tiếp xác thực đóng góp lý thuyết về giảm over-smoothing.
 \end{enumerate}
 Phần còn lại được thay thế bằng các \textbf{thực nghiệm loại bỏ thành phần (ablation study) tự thiết kế} (khảo sát các thành phần hàm mất mát $\alpha, \beta$, vai trò tiền huấn luyện AE, và ảnh hưởng của cách xây dựng/nhiễu đồ thị) cùng \textbf{đánh giá khả năng tổng quát hóa trên hai tập dữ liệu mới} không có trong bài báo gốc: \textit{Cora} (đại diện cho dữ liệu đồ thị tự nhiên) và \textit{Fashion-MNIST 10k} (đại diện cho dữ liệu ảnh phi đồ thị dựng KNN).

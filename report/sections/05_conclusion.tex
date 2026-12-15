@@ -1,13 +1,17 @@
 % ============================================================================
-% MỤC 6: KẾT LUẬN (Quân hoàn thiện số liệu và tổng kết ở Giai đoạn 4)
+% MỤC 6: KẾT LUẬN
 % ============================================================================
 
 \section{Kết luận}
 \label{sec:conclusion}
 
-Trong đồ án này, nhóm đã tiến hành phân tích toàn diện phương pháp \textit{Structural Deep Clustering Network} (SDCN)~\cite{bo2020sdcn} cả về nền tảng lý thuyết lẫn cài đặt thực nghiệm từ đầu. Về mặt lý thuyết, nhóm đã hệ thống hóa kiến trúc kết hợp bộ tự mã hóa và mạng tích chập đồ thị thông qua toán tử truyền dẫn cùng cơ chế tự giám sát kép, làm rõ ý nghĩa trực quan của hai định lý về điều chuẩn đồ thị bậc hai và giảm hiện tượng over-smoothing, đồng thời chỉ ra các giả định lý tưởng hóa và điểm chưa chuẩn xác trong phân tích độ phức tạp của bài báo gốc.
+Trong đồ án này, nhóm đã phân tích toàn diện phương pháp \textit{Structural Deep Clustering Network} (SDCN)~\cite{bo2020sdcn} cả về nền tảng lý thuyết lẫn cài đặt thực nghiệm từ đầu bằng PyTorch. Về lý thuyết, nhóm hệ thống hóa kiến trúc hợp nhất AE--GCN thông qua toán tử truyền dẫn và mô-đun tự giám sát kép, làm rõ bản chất hai định lý về điều chuẩn đồ thị bậc hai và giảm \textit{over-smoothing}, đồng thời chỉ ra các giả định tuyến tính hóa mạnh và sai sót dạng tích trong phân tích độ phức tạp ở bài báo gốc.
 
-% TODO (Quân - Giai đoạn 4):
-% - Tóm tắt kết quả thực nghiệm đạt được trên TN1 (Bảng 2), TN2 (Hình 2, Bảng 3), ablation tự thiết kế (loss & đồ thị) và 2 tập dữ liệu mới (Cora, Fashion-MNIST 10k).
-% - Trình bày ngắn gọn các khó khăn thực tế trong quá trình tái hiện (thông số k không nêu rõ ở Bảng 2, cơ chế full-graph vs batch size 256, chi phí chạy lặp 10 seed trên GPU Colab) và cách nhóm xử lý.
-% - Khẳng định lại các hướng phát triển tiếp theo có triển vọng nhất (đồ thị động / Attention, cổng trộn epsilon học được, backbone CNN/ViT cho ảnh phức tạp).
+Về thực nghiệm (tổng hợp trên 10~seeds chuẩn hóa theo cấu hình \texttt{mse200} và ghi nhận công khai trên Weights \& Biases), kết quả từ TN1, TN2, 510~lượt ablation tự thiết kế và hai tập dữ liệu mới rút ra ba kết luận chính:
+\begin{itemize}
+    \item \textbf{Hiệu quả hợp nhất và chống \textit{over-smoothing}:} Khi AE khởi tạo đủ tốt và đồ thị sạch, SDCN đạt hiệu năng cao và dẫn đầu trên \textit{ACM} (85{,}92\% ACC, lệch $-5{,}0\%$) và \textit{Citeseer} (53{,}73\% ACC); toán tử truyền dẫn giúp SDCN vượt SDCN-w/o $+8{,}98$~pp trên \textit{HHAR} và giữ ổn định tới 5~lớp GCN, đồng thời giúp mô hình bền vững đáng kể ngay cả khi loại bỏ ngẫu nhiên tới 80\% số cạnh đồ thị.
+    \item \textbf{Hai điểm nghẽn quyết định khả năng tổng quát hóa:} Thực nghiệm ablation loss chứng minh tiền huấn luyện AE là thành phần tối quan trọng (bỏ pretrain làm NMI gần 0 trên ba tập) và cơ chế tự giám sát một chiều từ $Q \rightarrow P \rightarrow Z$ khóa chặt hiệu năng GCN khi AE yếu (làm SDCN tụt xuống 46{,}04\% trên \textit{DBLP} và 46{,}26\% trên \textit{Cora}, trong khi GAE đạt 70{,}51\% và 66{,}96\%). Bên cạnh đó, đồ thị KNN cố định trên đặc trưng thô dễ suy giảm trước cạnh nhiễu (\textit{dot} trên USPS/HHAR, hay nhóm áo chồng lấn trên \textit{Fashion-MNIST 10k} nơi độ tinh khiết lớp \textit{Shirt} chỉ đạt 50{,}25\%).
+    \item \textbf{Xử lý khó khăn tái hiện:} Quá trình tái hiện gặp các khoảng trống từ bài báo gốc như thiếu giá trị $k$ ở Bảng~2, mâu thuẫn giữa \texttt{batch\_size} $= 256$ và cập nhật toàn đồ thị (gây sốc mất mát $8{,}9\times$ trên \textit{HHAR}), cùng chênh lệch thang đo giữa Phương trình~(5) và \texttt{F.mse\_loss} (lên tới hàng nghìn lần). Nhóm đã cô lập từng nguyên nhân bằng các chẩn đoán định lượng có tái lập.
+\end{itemize}
+
+Từ các phát hiện trên, ba hướng mở rộng triển vọng nhất cho SDCN gồm: (1) cập nhật đồ thị động trong không gian ẩn kết hợp cơ chế chú ý đồ thị để lọc cạnh nhiễu liên lớp; (2) thay hệ số trộn cố định $\varepsilon = 0{,}5$ bằng cổng trộn học được thích nghi theo từng nút/tầng; và (3) thay MLP-AE bằng bộ mã hóa tích chập hoặc biến đổi cho dữ liệu ảnh phức tạp kết hợp lấy mẫu đồ thị con để mở rộng quy mô.

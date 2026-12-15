@@ -304,7 +304,95 @@ Dẫu vậy, việc \texttt{SDCN-4} trên~\textit{ACM} (85{,}92\%) và~\textit{C
 
 \subsection{Nghiên cứu loại bỏ thành phần tự thiết kế (Ablation Study)}
 \label{subsec:exp_ablation}
-% TODO (GKhoa + NKhoa - Giai đoạn 4): Tích hợp kết quả từ notebooks/02_ablation_study.ipynb
-% 1. Ablation hàm mất mát (alpha = 0, beta = 0, không pretrain AE).
-% 2. Ablation đồ thị (heat kernel / dot product / cosine; KNN vs mutual KNN; bỏ ngẫu nhiên cạnh).
-\textit{[Đang cập nhật từ thực nghiệm \texttt{notebooks/02\_ablation\_study.ipynb} ở Giai đoạn 4.]}
+
+Để kiểm chứng vai trò của từng thành phần chưa được bài báo gốc khảo sát riêng rẽ, nhóm thực hiện hai nhóm thực nghiệm ablation trên 10~seeds (\texttt{notebooks/02\_ablation\_study.ipynb}, sử dụng \texttt{F.mse\_loss} và dùng chung AE tiền huấn luyện cho cùng một seed): (i) \textbf{ablation hàm mất mát và tiền huấn luyện} (240~runs, thẻ \texttt{ablation-loss}, chạy đúng số epoch mặc định theo bài: 50 cho đồ thị gốc và 200 cho KNN); và (ii) \textbf{ablation cấu trúc và độ bền đồ thị} (270~runs, thẻ \texttt{ablation-graph}).
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\caption{Ablation hàm mất mát và tiền huấn luyện qua 10~seeds (\texttt{ACC / NMI}, \%). Cấu hình mặc định dùng 50~epoch cho ACM/DBLP/Citeseer và 200~epoch cho USPS/HHAR/Reuters.}
+\label{tab:ablation_loss}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Tập} & \textbf{Nhánh} & \textbf{\texttt{full} (Mốc)} & \textbf{$\alpha{=}0$ (Bỏ $\mathrm{KL}(P\|Q)$)} & \textbf{$\beta{=}0$ (Bỏ $\mathrm{KL}(P\|Z)$)} & \textbf{\texttt{no-pretrain}} \\
+\midrule
+\multirow{2}{*}{ACM}      & SDCN            & \textbf{86.59 / 60.71} & 84.91 / 56.58          & 63.62 / 38.34 & 46.10 / 7.46 \\
+                          & $\text{SDCN}_Q$ & 84.16 / 54.52          & 77.01 / 42.69          & \textbf{84.33 / 54.56} & 44.37 / 4.83 \\
+\midrule
+\multirow{2}{*}{DBLP}     & SDCN            & \textbf{47.18 / 20.89} & 46.17 / 20.67          & 44.72 / 16.41 & 34.64 / 3.18 \\
+                          & $\text{SDCN}_Q$ & 45.94 / 19.02          & 42.63 / 17.63          & \textbf{46.05 / 19.30} & 34.09 / 2.28 \\
+\midrule
+\multirow{2}{*}{Citeseer} & SDCN            & 46.86 / 25.45          & \textbf{51.58 / 27.79} & 40.57 / 21.47 & 24.35 / 2.57 \\
+                          & $\text{SDCN}_Q$ & 51.94 / 27.52          & 48.75 / 24.58          & \textbf{52.24 / 27.74} & 21.53 / 0.30 \\
+\midrule
+\multirow{2}{*}{USPS}     & SDCN            & \textbf{73.31 / 76.89} & 70.30 / 70.32          & 55.26 / 60.57 & 39.84 / 41.85 \\
+                          & $\text{SDCN}_Q$ & \textbf{73.44} / 76.10 & 69.00 / 67.37          & \textbf{73.44 / 76.12} & 44.10 / 43.94 \\
+\midrule
+\multirow{2}{*}{HHAR}     & SDCN            & 67.33 / \textbf{68.97} & \textbf{68.40} / 66.16 & 53.77 / 60.89 & 43.66 / 54.06 \\
+                          & $\text{SDCN}_Q$ & 66.03 / 68.48          & \textbf{66.78} / 63.95 & 66.08 / \textbf{68.64} & 44.00 / 52.50 \\
+\midrule
+\multirow{2}{*}{Reuters}  & SDCN            & \textbf{68.03 / 43.68} & 67.35 / 41.25          & 53.04 / 25.17 & 32.17 / 1.78 \\
+                          & $\text{SDCN}_Q$ & 68.79 / \textbf{45.59} & \textbf{69.73} / 45.38 & 68.56 / 45.57 & 52.83 / 25.19 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{1) Ablation hàm mất mát (Bảng~\ref{tab:ablation_loss}):}
+\begin{itemize}
+    \item \textbf{Bỏ tiền huấn luyện (\texttt{no-pretrain}) gây sụp đổ nặng nhất:} Cả hai nhánh đều lao dốc trên 6/6 tập (NMI của SDCN gần như bằng 0 trên Reuters 1{,}78\%, Citeseer 2{,}57\% và DBLP 3{,}18\%), khẳng định khởi tạo $K$-means trên không gian ẩn đã tiền huấn luyện là điều kiện tiên quyết của tự giám sát kép.
+    \item \textbf{Bỏ $\mathrm{KL}(P\|Z)$ ($\beta = 0$):} Nhánh $\text{SDCN}_Q$ hầu như bất biến (chênh lệch $\le 0{,}3$~pp so với \texttt{full}) vì GCN không truyền gradient ngược về AE qua số hạng mất mát nào khác. Trong khi đó, nhánh $Z$ giảm mạnh trên cả 6 tập (ACM 86{,}59\% $\rightarrow$ 63{,}62\%, Reuters 68{,}03\% $\rightarrow$ 53{,}04\%, USPS 73{,}31\% $\rightarrow$ 55{,}26\%), nhưng không rơi về ngẫu nhiên nhờ toán tử truyền dẫn vẫn chuyển đặc trưng từ các tầng AE sang GCN.
+    \item \textbf{Bỏ $\mathrm{KL}(P\|Q)$ ($\alpha = 0$):} $\text{SDCN}_Q$ suy giảm rõ trên ACM (84{,}16\% $\rightarrow$ 77{,}01\%) và USPS (73{,}44\% $\rightarrow$ 69{,}00\%), nhưng hầu như không giảm trên HHAR và Reuters; nhánh $Z$ ít bị ảnh hưởng và trên Citeseer (50~epoch) còn nhỉnh hơn \texttt{full} (51{,}58\% so với 46{,}86\%) do tránh bị kéo theo $Q$ chưa hội tụ.
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\caption{Ablation đồ thị KNN (G1: độ đo tương đồng; G2: Mutual KNN, $k{=}3$, 10~seeds).}
+\label{tab:ablation_graph_knn}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Tập} & \textbf{Biến thể} & \textbf{Hom.} & \textbf{Cô lập} & \textbf{SDCN ACC/NMI} & \textbf{$\text{SDCN}_Q$ ACC} \\
+\midrule
+\multirow{4}{*}{USPS}
+ & \texttt{heat}   & 94.97\% & 0.0\%  & 74.01 / \textbf{77.32} & 73.42 \\
+ & \texttt{dot}    & 63.95\% & 0.0\%  & 69.33 / 67.15          & \textbf{73.43} \\
+ & \texttt{cosine} & 95.24\% & 0.0\%  & \textbf{74.02} / 77.26 & 73.42 \\
+ & \texttt{mutual} & 98.82\% & 24.6\% & 73.60 / 76.48          & 73.42 \\
+\midrule
+\multirow{4}{*}{HHAR}
+ & \texttt{heat}   & 94.41\% & 0.0\%  & 66.52 / 69.07          & 65.98 \\
+ & \texttt{dot}    & 48.45\% & 0.0\%  & 63.27 / 66.01          & \textbf{66.15} \\
+ & \texttt{cosine} & 94.32\% & 0.0\%  & \textbf{67.11} / 69.11 & \textbf{66.15} \\
+ & \texttt{mutual} & 98.25\% & 15.0\% & 67.07 / \textbf{69.13} & 65.95 \\
+\midrule
+\multirow{4}{*}{REUT}
+ & \texttt{heat}   & 90.94\% & 0.0\%  & \textbf{68.03} / 43.73 & \textbf{68.78} \\
+ & \texttt{dot}    & 90.94\% & 0.0\%  & 67.96 / 43.67          & 68.77 \\
+ & \texttt{cosine} & 90.94\% & 0.0\%  & 67.99 / 43.70          & 68.77 \\
+ & \texttt{mutual} & 95.81\% & 25.6\% & 67.94 / \textbf{44.12} & 68.77 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{ablation_graph_knn.png}
+\caption{Ablation đồ thị (G1 \& G2): ACC (\%) của SDCN khi thay đổi độ đo tương đồng KNN và điều kiện Mutual KNN ($k{=}3$, 10~seeds).}
+\label{fig:ablation_graph_knn}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.86\textwidth]{ablation_graph_edge_drop.png}
+\caption{Ablation đồ thị (G3): Độ bền của SDCN và $\text{SDCN}_Q$ khi loại bỏ ngẫu nhiên từ 0\% đến 80\% số cạnh trên ba tập đồ thị gốc.}
+\label{fig:ablation_graph_drop}
+\end{figure*}
+
+\textbf{2) Ablation cấu trúc và độ bền đồ thị (Bảng~\ref{tab:ablation_graph_knn}, Hình~\ref{fig:ablation_graph_knn}--\ref{fig:ablation_graph_drop}):}
+\begin{itemize}
+    \item \textbf{G1 (Độ đo tương đồng KNN):} Dùng tích vô hướng (\texttt{dot}) trên đặc trưng liên tục chưa chuẩn hóa khiến \textit{homophily} sụp xuống 63{,}95\% trên USPS và 48{,}45\% trên HHAR, kéo SDCN giảm $-4{,}68$~pp ACC / $-10{,}17$~pp NMI trên USPS (tụt xuống dưới $\text{SDCN}_Q$). Ngược lại, \texttt{cosine} đạt hiệu năng ngang hoặc nhỉnh hơn \texttt{heat} mà không cần tham số nhiệt $t$. Trên Reuters, mọi mẫu đều có chuẩn hằng $\|x_i\|_2 = \sqrt{2000}$ nên cả ba độ đo gần như trùng khớp (cùng 90{,}94\% homophily, ACC quanh 68{,}0\%).
+    \item \textbf{G2 (Mutual KNN):} Lọc cạnh một chiều đẩy homophily lên 95{,}81--98{,}82\%, nhưng làm tỷ lệ nút cô lập tăng vọt lên 15{,}0--25{,}6\%. Do lợi ích lọc nhiễu gần như triệt tiêu với tổn thất kết nối, hiệu năng thay đổi rất nhỏ (USPS giảm nhẹ 0{,}41~pp; HHAR nhỉnh nhẹ 0{,}55~pp).
+    \item \textbf{G3 (Bỏ ngẫu nhiên 0--80\% cạnh, Hình~\ref{fig:ablation_graph_drop}):} Dù tại mức bỏ 80\% cạnh có tới 44{,}6\% (ACM), 75{,}5\% (DBLP) và 61{,}3\% (Citeseer) nút bị cô lập, SDCN chỉ giảm mượt mà không sụp đổ nhờ toán tử truyền dẫn và vòng lặp tự thân (\textit{self-loop}): ACM giữ 85{,}06\% ACC ($-1{,}66$~pp), DBLP giảm đơn điệu từ 47{,}33\% về trùng $\text{SDCN}_Q$ (45{,}87\%), còn Citeseer giảm nhẹ NMI (25{,}46\% $\rightarrow$ 22{,}79\%). Xuyên suốt G1--G3, $\text{SDCN}_Q$ biến động dưới $0{,}2$~pp vì $P$ được tách khỏi đồ thị đạo hàm, đóng vai trò điểm tựa ổn định trước nhiễu cấu trúc.
+\end{itemize}
