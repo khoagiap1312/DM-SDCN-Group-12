@@ -84,7 +84,7 @@ Số ngày là đề xuất; chỉnh theo hạn nộp trên Moodle.
 
 - [ ] **Quân:** TN2 và notebook 03
 - [x] **NKhoa:** ablation loss: α = 0; β = 0; không pretrain autoencoder *(kết quả trong `notebooks/02_ablation_study.ipynb`, 240 run trên W&B)*
-- [ ] **GKhoa:** ablation đồ thị: heat kernel / dot product / cosine; KNN và mutual KNN; bỏ ngẫu nhiên một phần cạnh
+- [x] **GKhoa:** ablation đồ thị: heat kernel / dot product / cosine; KNN và mutual KNN; bỏ ngẫu nhiên một phần cạnh *(kết quả trong `notebooks/02_ablation_study.ipynb`, 270 run trên W&B, 2 hình trong `figures/`)*
 - [x] **Quân:** phân tích phê bình *(bản nháp trong `report/sections/03_critique.tex`; còn các chỗ `[TODO_RESULT]` chờ số liệu)*
 
 **Mốc:** đủ 3 notebook, mọi số liệu có trên W&B.
