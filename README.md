@@ -117,6 +117,22 @@ nhóm sao lưu bản dữ liệu sạch tại Hugging Face Dataset công khai:
 
 </details>
 
+### Dữ liệu mới (TN3: Cora & Fashion-MNIST 10k)
+
+Hai tập dữ liệu đánh giá khả năng tổng quát hóa được `notebooks/03_new_dataset.ipynb` tự động tải trực tiếp từ nguồn công khai chính thức và kiểm tra SHA-256 khi chạy:
+
+- **Cora** (`tkipf/pygcn`, https://github.com/tkipf/pygcn/tree/master/data/cora): `2.708` nút, `7` lớp, `1.433` chiều túi từ nhị phân `{0, 1}`, `5.278` cạnh trích dẫn vô hướng.
+- **Fashion-MNIST 10k** (`zalandoresearch/fashion-mnist`, https://github.com/zalandoresearch/fashion-mnist/tree/master/data/fashion): gộp `70.000` ảnh từ 4 tệp IDX `.gz`, chuẩn hóa về `[0, 1]`, lấy mẫu phân tầng đúng `1.000` ảnh/lớp (`SAMPLE_SEED = 42`), xáo trộn ngẫu nhiên chỉ số mẫu và dựng đồ thị Heat-KNN (`k = 3`).
+
+| File | Tập dữ liệu (Nguồn) | SHA-256 |
+| --- | --- | --- |
+| `cora.content` | `Cora` (`tkipf/pygcn`) | `b8ebed0fd45e53995abafd1b70cf6a9fcc8f86abc5826d69b97fe6ca46e9c8ee` |
+| `cora.cites` | `Cora` (`tkipf/pygcn`) | `ec1a372391b7f0f60a6aff0084e8abd8f19f0faa7e1f2441a41c492042d5945e` |
+| `train-images-idx3-ubyte.gz` | `Fashion-MNIST` (`zalandoresearch/fashion-mnist`) | `3aede38d61863908ad78613f6a32ed271626dd12800ba2636569512369268a84` |
+| `train-labels-idx1-ubyte.gz` | `Fashion-MNIST` (`zalandoresearch/fashion-mnist`) | `a04f17134ac03560a47e3764e11b92fc97de4d1bfaf8ba1a3aa29af54cc90845` |
+| `t10k-images-idx3-ubyte.gz` | `Fashion-MNIST` (`zalandoresearch/fashion-mnist`) | `346e55b948d973a97e58d2351dde16a484bd415d4595297633bb08f03db6a073` |
+| `t10k-labels-idx1-ubyte.gz` | `Fashion-MNIST` (`zalandoresearch/fashion-mnist`) | `67da17c76eaffca5446c3361aaab5c3cd6d1c2608764d35dfb1850b086bf8dd5` |
+
 ## Kiểm thử nhanh
 
 ```bash
