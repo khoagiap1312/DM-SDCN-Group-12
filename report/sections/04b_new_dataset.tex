@@ -1,31 +1,32 @@
 % ============================================================================
 % MỤC 5 (PHẦN B): ĐÁNH GIÁ TRÊN TẬP DỮ LIỆU MỚI (Quân phụ trách)
-% Khung mô tả + bảng biểu chuẩn IEEE. Số liệu thực nghiệm sẽ điền sau khi
-% chạy xong notebooks/03_new_dataset.ipynb ở Giai đoạn 3.
+% Số liệu thật từ notebooks/03_new_dataset.ipynb (cấu hình mse200, 10 seeds, W&B)
 % ============================================================================
 
 \subsection{Đánh giá trên tập dữ liệu mới (Cora và Fashion-MNIST 10k)}
 \label{subsec:new_datasets}
 
-Nhằm kiểm chứng khả năng tổng quát hóa của SDCN ngoài sáu tập dữ liệu được báo cáo trong bài báo gốc~\cite{bo2020sdcn}, nhóm tiến hành đánh giá mô hình trên hai tập dữ liệu mới đại diện cho hai chế độ đầu vào khác nhau (Bảng~\ref{tab:new_datasets_stats}):
+Nhằm kiểm chứng khả năng tổng quát hóa của SDCN ngoài sáu tập dữ liệu được báo cáo trong bài báo gốc~\cite{bo2020sdcn}, nhóm tiến hành đánh giá mô hình trên hai tập dữ liệu mới đại diện cho hai chế độ đầu vào trái ngược nhau (Bảng~\ref{tab:new_datasets_stats}):
 
 \begin{itemize}
-    \item \textbf{Cora (dữ liệu đồ thị tự nhiên):} Tập mạng trích dẫn gồm 2.708 bài báo khoa học thuộc 7 lĩnh vực máy học, mỗi bài báo được biểu diễn bằng vector túi từ nhị phân 1.433 chiều và liên kết với nhau qua các cạnh trích dẫn. So với ACM (3 lớp) và DBLP (4 lớp), Cora có số lớp nhiều hơn và đồ thị thưa hơn, phù hợp để kiểm tra độ ổn định của nhánh GCN trên cấu trúc cộng đồng mịn hơn. Trong tiền xử lý, đồ thị được chuyển thành vô hướng, loại bỏ cạnh trùng và chuẩn hóa đối xứng $\hat{A} = \tilde{D}^{-\frac{1}{2}} \tilde{A} \tilde{D}^{-\frac{1}{2}}$.
-    \item \textbf{Fashion-MNIST 10k (dữ liệu phi đồ thị dựng KNN):} Tập ảnh trang phục xám kích thước $28 \times 28$ (784 chiều) gồm 10 lớp. Để tương đồng về quy mô với USPS (9.298 mẫu) và Reuters (10.000 mẫu), nhóm thực hiện lấy mẫu phân tầng (\textit{stratified sampling}) cố định \texttt{random\_state} để rút đúng 10.000 ảnh (1.000 ảnh mỗi lớp), chuẩn hóa giá trị điểm ảnh và dựng đồ thị KNN bằng hạt nhân nhiệt (\textit{Heat Kernel}). So với chữ số viết tay USPS, các lớp trang phục trong Fashion-MNIST (như \textit{Shirt}, \textit{T-shirt/top}, \textit{Pullover}, \textit{Coat}) có sự chồng lấn thị giác lớn hơn nhiều, tạo phép thử khó cho cơ chế dựng đồ thị KNN cố định của SDCN.
+    \item \textbf{Cora (đồ thị trích dẫn tự nhiên)~\cite{sen2008cora}:} Gồm 2.708 bài báo thuộc 7 lĩnh vực học máy, biểu diễn bằng vector túi từ nhị phân 1.433 chiều ($x \in \{0, 1\}$) và 5.278 cạnh trích dẫn vô hướng không tự vòng (độ đồng nhất cạnh \textit{edge homophily} đạt 81{,}00\%). So với ACM (3~lớp) và DBLP (4~lớp), Cora có 7~lớp phân mảnh hơn và đặc trưng thưa hơn, tạo phép thử trực diện cho trường hợp cấu trúc đồ thị mạnh nhưng đặc trưng thô yếu.
+    \item \textbf{Fashion-MNIST 10k (dữ liệu phi đồ thị dựng KNN)~\cite{xiao2017fashionmnist}:} Gồm các ảnh trang phục xám $28 \times 28$ (784~chiều, chuẩn hóa về $[0, 1]$) thuộc 10~lớp. Nhóm gộp toàn bộ 70.000 ảnh gốc, lấy mẫu phân tầng (\texttt{SAMPLE\_SEED} $= 42$) đúng 1.000 ảnh mỗi lớp (tổng 10.000 mẫu để tương đồng quy mô với USPS và Reuters), xáo trộn ngẫu nhiên thứ tự mẫu và dựng đồ thị KNN bằng hạt nhân nhiệt (\textit{Heat Kernel}, $k = 3$), thu được 24.669 cạnh vô hướng (độ đồng nhất cạnh 77{,}76\%). Khác với chữ số viết tay USPS, các lớp áo thân trên (\textit{Shirt}, \textit{T-shirt/top}, \textit{Pullover}, \textit{Coat}) có sự chồng lấn thị giác lớn.
 \end{itemize}
+
+Để loại bỏ thiên kiến đánh giá, toàn bộ các phương pháp sâu dùng chung 10 bộ tự mã hóa tiền huấn luyện độc lập (\texttt{seed} $= 0,\dots,9$, 30~epoch); \textit{DEC} và \textit{IDEC} giữ nguyên cấu hình mặc định không giám sát (\texttt{update\_interval} $= 1$, $\gamma = 0{,}1$) thay vì dò siêu tham số theo nhãn thật; \textit{SDCN} và $\text{SDCN}_Q$ huấn luyện 200~epoch với $\alpha = 0{,}1$, $\beta = 0{,}01$, $\varepsilon = 0{,}5$, \texttt{F.mse\_loss} (\texttt{mse200}). Ngoài bốn độ đo ngoại tại (\textit{ACC}, \textit{NMI}, \textit{ARI}, \textit{macro-F1}), nhóm báo cáo thêm chỉ số \textit{Silhouette} trên ma trận khoảng cách gốc chung $\text{Sil}(X)$ và trên không gian biểu diễn tiền-softmax $\text{Sil}(\text{emb})$ của từng phương pháp.
 
 \begin{table}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{1.5pt}
 \caption{Thống kê hai tập dữ liệu mới dùng để đánh giá khả năng tổng quát hóa.}
 \label{tab:new_datasets_stats}
-\begin{tabular}{@{}lccccc@{}}
+\begin{tabular}{@{}lcccccc@{}}
 \toprule
-\textbf{Tập dữ liệu} & \textbf{Loại} & \textbf{Số mẫu} & \textbf{Số lớp} & \textbf{Số chiều} & \textbf{Đồ thị} \\
+\textbf{Tập dữ liệu} & \textbf{Loại} & \textbf{$N$} & \textbf{$K$} & \textbf{$d$} & \textbf{Đồ thị (số cạnh)} & \textbf{Homophily} \\
 \midrule
-Cora              & Đồ thị & 2.708  & 7  & 1.433 & Gốc (5.278 cạnh) \\
-Fashion-MNIST 10k & Ảnh    & 10.000 & 10 & 784   & KNN (\textit{heat}, $k{=}3$) \\
+Cora              & Đồ thị & 2.708  & 7  & 1.433 & Gốc (5.278)                   & 81{,}00\% \\
+Fashion-MNIST 10k & Ảnh    & 10.000 & 10 & 784   & \textit{Heat}-KNN ($k{=}3$, 24.669) & 77{,}76\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -34,34 +35,65 @@ Fashion-MNIST 10k & Ảnh    & 10.000 & 10 & 784   & KNN (\textit{heat}, $k{=}3$
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4pt}
-\caption{Kết quả phân cụm trên hai tập dữ liệu mới (mean$\pm$std qua 10~seeds, cấu hình \texttt{mse200}).}
+\caption{Kết quả phân cụm trên hai tập dữ liệu mới (mean$\pm$std qua 10~seeds, cấu hình \texttt{mse200}). Giá trị in đậm là tốt nhất theo từng cột trên mỗi tập dữ liệu.}
 \label{tab:new_datasets_results}
 \begin{tabular}{@{}llcccccc@{}}
 \toprule
 \textbf{Tập} & \textbf{Phương pháp} & \textbf{ACC (\%)} & \textbf{NMI (\%)} & \textbf{ARI (\%)} & \textbf{F1 (\%)} & \textbf{Sil.\ ($X$)} & \textbf{Sil.\ (emb)} \\
 \midrule
 \multirow{7}{*}{Cora}
- & $K$-means     & -- & -- & -- & -- & -- & -- \\
- & AE+$K$-means  & -- & -- & -- & -- & -- & -- \\
- & DEC           & -- & -- & -- & -- & -- & -- \\
- & IDEC          & -- & -- & -- & -- & -- & -- \\
- & GAE           & -- & -- & -- & -- & -- & -- \\
- & $\text{SDCN}_Q$ & -- & -- & -- & -- & -- & -- \\
- & \textbf{SDCN} & -- & -- & -- & -- & -- & -- \\
+ & $K$-means     & 34.38$\pm$2.17 & 16.09$\pm$1.85 &  9.22$\pm$0.62 & 32.33$\pm$2.32 & -0.000$\pm$0.006 & -0.000$\pm$0.006 \\
+ & AE+$K$-means  & 42.24$\pm$2.61 & 21.65$\pm$2.06 & 16.20$\pm$2.22 & 38.64$\pm$2.87 & -0.037$\pm$0.011 &  0.128$\pm$0.011 \\
+ & DEC           & 43.40$\pm$2.27 & 21.91$\pm$2.02 & 17.51$\pm$1.88 & 39.69$\pm$2.83 & -0.051$\pm$0.014 &  0.942$\pm$0.012 \\
+ & IDEC          & 43.45$\pm$2.17 & 21.83$\pm$1.87 & 17.56$\pm$1.72 & 39.72$\pm$2.73 & -0.051$\pm$0.013 &  0.922$\pm$0.008 \\
+ & GAE           & \textbf{66.96$\pm$2.51} & \textbf{49.77$\pm$1.87} & \textbf{43.89$\pm$2.39} & \textbf{65.27$\pm$2.45} & \textbf{0.002$\pm$0.001} & 0.262$\pm$0.010 \\
+ & $\text{SDCN}_Q$ & 43.45$\pm$3.46 & 21.91$\pm$2.88 & 17.76$\pm$2.70 & 38.93$\pm$3.55 & -0.068$\pm$0.023 & \textbf{0.946$\pm$0.002} \\
+ & SDCN          & 46.26$\pm$3.84 & 26.10$\pm$3.66 & 20.98$\pm$3.42 & 41.01$\pm$4.09 & -0.051$\pm$0.014 &  0.097$\pm$0.039 \\
 \midrule
 \multirow{7}{*}{Fashion-MNIST 10k}
- & $K$-means     & -- & -- & -- & -- & -- & -- \\
- & AE+$K$-means  & -- & -- & -- & -- & -- & -- \\
- & DEC           & -- & -- & -- & -- & -- & -- \\
- & IDEC          & -- & -- & -- & -- & -- & -- \\
- & GAE           & -- & -- & -- & -- & -- & -- \\
- & $\text{SDCN}_Q$ & -- & -- & -- & -- & -- & -- \\
- & \textbf{SDCN} & -- & -- & -- & -- & -- & -- \\
+ & $K$-means     & 49.70$\pm$2.99 & 51.31$\pm$0.46 & 35.43$\pm$1.46 & 47.06$\pm$3.45 & \textbf{0.152$\pm$0.006} & 0.152$\pm$0.006 \\
+ & AE+$K$-means  & 54.13$\pm$3.03 & 56.46$\pm$1.37 & 39.55$\pm$2.49 & 52.38$\pm$3.22 & 0.115$\pm$0.011 & 0.262$\pm$0.009 \\
+ & DEC           & \textbf{56.44$\pm$3.60} & 60.70$\pm$1.18 & \textbf{44.73$\pm$2.83} & \textbf{54.40$\pm$3.56} & 0.094$\pm$0.014 & \textbf{0.984$\pm$0.005} \\
+ & IDEC          & 55.99$\pm$4.27 & \textbf{60.71$\pm$1.32} & 44.50$\pm$2.88 & 53.99$\pm$4.07 & 0.096$\pm$0.016 & 0.922$\pm$0.007 \\
+ & GAE           & 52.99$\pm$2.45 & 58.06$\pm$1.75 & 40.95$\pm$1.73 & 50.53$\pm$2.62 & 0.100$\pm$0.005 & 0.385$\pm$0.020 \\
+ & $\text{SDCN}_Q$ & 54.57$\pm$3.12 & 59.01$\pm$1.90 & 42.84$\pm$2.06 & 51.69$\pm$3.47 & 0.097$\pm$0.022 & 0.768$\pm$0.019 \\
+ & SDCN          & 54.75$\pm$3.20 & 59.53$\pm$1.87 & 43.10$\pm$2.11 & 51.43$\pm$3.26 & 0.100$\pm$0.014 & 0.323$\pm$0.085 \\
 \bottomrule
 \end{tabular}
+
+\vspace{2pt}
+\raggedright\footnotesize\textit{Ghi chú:} $\text{Sil}(X)$ đo trên cùng ma trận khoảng cách Euclid của dữ liệu gốc $X$; $\text{Sil}(\text{emb})$ đo trên biểu diễn ẩn tiền-softmax riêng của từng mô hình ($H^{(L)}$ cho AE/DEC/IDEC/$\text{SDCN}_Q$, vector chuẩn hóa $L_2$ cho GAE và $\tilde{Z}^{(L)}$ cho SDCN), nên cần đối chiếu song song với các độ đo ngoại tại.
 \end{table*}
 
-% TODO (Quân - Giai đoạn 3 & 4):
-% 1. Điền số liệu thật từ notebooks/03_new_dataset.ipynb (và W&B) vào Bảng~\ref{tab:new_datasets_results}.
-% 2. Chèn hình trực quan hóa tự vẽ (t-SNE không gian ẩn H^(L) / Z hoặc ma trận nhầm lẫn) từ thư mục figures/.
-% 3. Viết đoạn phân tích kết quả đối chiếu giữa Cora (đồ thị thật) và Fashion-MNIST 10k (đồ thị KNN trên ảnh phức tạp), kiểm chứng xem trên Fashion-MNIST có xuất hiện hiện tượng nhiễu KNN làm SDCN gần hoặc thấp hơn SDCN_Q như Reuters hay không, kèm đánh giá Silhouette Score.
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{new_dataset/tn3_acc_nmi_comparison.png}
+\caption{So sánh ACC (\%) và NMI (\%) (mean$\pm$std qua 10~seeds) của bảy phương pháp trên \textit{Cora} và \textit{Fashion-MNIST 10k}.}
+\label{fig:tn3_acc_nmi}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{new_dataset/tn3_knn_homophily.png}
+\caption{Chẩn đoán chất lượng đồ thị đầu vào: (a) độ đồng nhất cạnh (\textit{edge homophily}) của \textit{Heat}-KNN trên \textit{Fashion-MNIST 10k} theo $k \in \{1, 3, 5, 10\}$ so với đồ thị trích dẫn \textit{Cora}; (b) độ tinh khiết láng giềng KNN ($k=3$) theo từng lớp trang phục.}
+\label{fig:tn3_homophily}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{new_dataset/tn3_tsne_embeddings.png}
+\caption{Trực quan hóa t-SNE~\cite{vandermaaten2008tsne} không gian biểu diễn theo nhãn thật tại \texttt{seed} $= 0$ trên \textit{Cora} (toàn bộ 2.708 nút) và \textit{Fashion-MNIST 10k} (2.500 mẫu phân tầng, 250 mẫu/lớp).}
+\label{fig:tn3_tsne}
+\end{figure*}
+
+Bảng~\ref{tab:new_datasets_results} và Hình~\ref{fig:tn3_acc_nmi} cho thấy sự phân hóa rõ rệt giữa hai tập dữ liệu mới, qua đó bộc lộ hai điểm nghẽn cốt lõi trong thiết kế của SDCN:
+
+\begin{enumerate}
+    \item \textbf{Trên \textit{Cora} --- Nghẽn cổ chai tự giám sát một chiều từ AE sang GCN:} Do đặc trưng túi từ nhị phân 1.433 chiều rất thưa, toàn bộ các phương pháp dựa trên AE đều kẹt quanh mức 42{,}24--43{,}45\% ACC. Dù đồ thị trích dẫn gốc có độ đồng nhất rất cao (81{,}00\%) giúp GAE đạt tới \textbf{66{,}96\% ACC} và \textbf{49{,}77\% NMI}, nhánh GCN của SDCN lại \textit{không có hàm mất mát tái tạo cấu trúc đồ thị}, mà chỉ được dẫn dắt qua $\beta\,\mathrm{KL}(P \| Z)$ bởi phân phối đích $P$ sinh một chiều từ AE (đang sai gần 57\% nhãn) kết hợp trộn 50\% đặc trưng AE qua toán tử truyền dẫn. Hệ quả là tuy SDCN vượt nhẹ $\text{SDCN}_Q$ ($+2{,}81$~pp ACC, $+4{,}19$~pp NMI), nó vẫn thua GAE tới $-20{,}70$~pp ACC --- lặp lại đúng quy luật đã quan sát trên \textit{DBLP} ở TN1.
+
+    \item \textbf{Trên \textit{Fashion-MNIST 10k} --- Nhiễu đồ thị KNN trên các lớp áo chồng lấn:} Khác với kỳ vọng đồ thị KNN sẽ nâng hiệu năng như trên chữ số viết tay USPS, các phương pháp thuần đặc trưng lại dẫn đầu (\textit{DEC} đạt 56{,}44\% ACC, \textit{IDEC} đạt 60{,}71\% NMI), trong khi cả \textit{GAE} (52{,}99\%) lẫn \textit{SDCN} (54{,}75\%) đều kém hơn. Chênh lệch $+0{,}18$~pp giữa SDCN và $\text{SDCN}_Q$ (54{,}57\%) nhỏ hơn rất nhiều so với độ lệch chuẩn ($\pm 3{,}20\%$), cho thấy đồ thị KNN hầu như không đóng góp lợi ích. Chẩn đoán định lượng ở Hình~\ref{fig:tn3_homophily} lý giải trực tiếp nguyên nhân: \textit{edge homophily} của \textit{Heat}-KNN giảm đơn điệu khi tăng $k$ (từ 80{,}23\% ở $k{=}1$ xuống 77{,}76\% ở $k{=}3$ và 74{,}21\% ở $k{=}10$); ở $k{=}3$, tới 22{,}24\% cạnh nối nhầm hai sản phẩm khác lớp. Khi tách theo từng lớp (Hình~\ref{fig:tn3_homophily}b), các lớp có đường nét riêng biệt đạt độ tinh khiết cao (\textit{Trouser} 96{,}17\%, \textit{Bag} 93{,}82\%, \textit{Ankle boot} 87{,}77\%, \textit{Sneaker} 85{,}64\%), nhưng nhóm bốn loại áo thân trên bị nhiễu nặng: \textit{Shirt} chỉ đạt \textbf{50{,}25\%}, \textit{Pullover} 64{,}17\% và \textit{Coat} 64{,}76\%. Việc cố định đồ thị KNN trên pixel thô khiến GCN lan truyền nhiễu xuyên qua các lớp áo này.
+
+    \item \textbf{Nghịch lý Silhouette và cấu trúc không gian biểu diễn t-SNE:} So sánh hai cột cuối của Bảng~\ref{tab:new_datasets_results} cùng Hình~\ref{fig:tn3_tsne} làm rõ cơ chế \textit{confirmation bias} của hàm mất mát KL: trên \textit{Cora}, $\text{SDCN}_Q$, DEC và IDEC đạt $\text{Sil}(\text{emb}) = 0{,}922\text{--}0{,}946$ nhờ làm sắc nhọn $P \propto Q^2 / f_j$ ép dữ liệu co thành 7 cụm cầu tách biệt trên t-SNE, nhưng mỗi cụm lại pha trộn nhiều nhãn thật (chỉ đạt ~43{,}4\% ACC); ngược lại, GAE chỉ có $\text{Sil}(\text{emb}) = 0{,}262$ nhưng các vùng màu trên t-SNE thuần khiết nhất (66{,}96\% ACC). Trên \textit{Fashion-MNIST 10k}, biểu diễn $\tilde{Z}^{(L)}$ của SDCN tạo thành các dải mảnh một chiều --- giúp giữ ổn định nhóm giày, quần dài và túi xách nhưng làm giảm độ gọn nội cụm ($\text{Sil}(\text{emb}) = 0{,}323$ so với $0{,}768$ của $\text{SDCN}_Q$) và tiếp tục trộn màu ở nhóm áo khó. Tương tự trên không gian gốc $\text{Sil}(X)$, không có mô hình sâu nào vượt được $K$-means.
+\end{enumerate}
+
+Tổng hợp lại, thực nghiệm trên hai tập dữ liệu mới khẳng định rằng SDCN chỉ phát huy ưu thế tổng quát hóa khi thỏa mãn đồng thời hai điều kiện: (i) bộ tự mã hóa tiền huấn luyện phải trích xuất được không gian ẩn đủ phân tách để dẫn dắt $P$, và (ii) đồ thị đầu vào phải có độ đồng nhất cao và ít nhiễu liên lớp.
