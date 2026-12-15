@@ -60,6 +60,16 @@ vào notebook. Hàm `src.utils.init_wandb()` tự động đọc key từ Colab 
 biến môi trường. Dữ liệu tải về nên được lưu trong runtime hoặc Google Drive,
 không commit vào `data/`.
 
+## Lưu trữ kết quả & checkpoint thực nghiệm (Google Drive)
+
+Toàn bộ checkpoint tiền huấn luyện, kết quả thô JSON/CSV và hình ảnh thực nghiệm (cấu hình chuẩn `mse200`) được lưu trữ công khai để đối chiếu trực tiếp tại:
+
+- **Google Drive:** [`DM-SDCN-Group-12`](https://drive.google.com/drive/folders/1Phaumef3SlEurbKgkois562MlQgbKnKn)
+  - `checkpoints/`: 60 điểm kiểm tra tiền huấn luyện Autoencoder (`*_ae_seed0..9.pt`) cho 6 tập dữ liệu chuẩn.
+  - `results/`: 18 tệp kết quả thô JSON/CSV của TN1, TN2 (`mse200`), bảng đối chiếu độ lệch tương đối ($\Delta\%$) và 4 chẩn đoán định lượng (`diag_*`).
+  - `figures/`: 6 hình/bảng ảnh độ phân giải cao (300 DPI) tương ứng (`tn1_table2.png`, `tn1_comparison_delta.png`, `tn2_fig2_variants.png`, `tn2_table3_layers.png`, `tn2_table3_comparison_delta.png`, `tn2_table3_diagnostic.png`).
+- **Đối chiếu từng seed trên W&B:** Lọc theo tag `mse200` trong project [`dm-sdcn-group-12`](https://wandb.ai/khoagiap1312-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/dm-sdcn-group-12).
+
 ## Dữ liệu và kiểm tra toàn vẹn (SHA-256)
 
 Sáu tập dữ liệu benchmark gốc (`USPS`, `HHAR`, `Reuters`, `ACM`, `DBLP`,
