@@ -18,12 +18,12 @@ thực nghiệm và báo cáo các thí nghiệm của nhóm về SDCN.
 - Theo dõi thực nghiệm bằng Weights & Biases (W&B) tại project công khai
   [`dm-sdcn-group-12`](https://wandb.ai/khoagiap1312-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/dm-sdcn-group-12).
   Không lưu API key hoặc thông tin xác thực trong repository.
-- Python >= 3.9. Các thư viện dự kiến được liệt kê trong
+- Python >= 3.9. Các thư viện sử dụng được liệt kê trong
   [`requirements.txt`](requirements.txt).
 - Các hàm và lớp quan trọng cần có type hints và Google-style docstring gồm mục
   đích, `Args` và `Returns`.
 - Tự triển khai theo tài liệu tham khảo; không sao chép mã nguồn gốc của tác giả.
-- Đặt bài báo gốc trong `paper/` (không commit nếu chưa có quyền phân phối).
+- Bài báo gốc (giấy phép CC-BY 4.0) được lưu tại [`paper/paper.pdf`](paper/paper.pdf).
 
 ## Cấu trúc
 
@@ -33,11 +33,13 @@ thực nghiệm và báo cáo các thí nghiệm của nhóm về SDCN.
 ├── Report.pdf            # Báo cáo hoàn chỉnh (chuẩn IEEE conference)
 ├── requirements.txt      # Thư viện Python cần thiết
 ├── data/                 # Dữ liệu cục bộ; không commit dữ liệu thực nghiệm
-├── figures/              # Hình sinh ra trong quá trình thực nghiệm (mse200/, new_dataset/)
+├── docs/                 # Quy ước ký hiệu, pseudo-code và phân tích đối chiếu
+├── figures/              # Hình sinh ra trong quá trình thực nghiệm (mse200/, new_dataset/, ablation)
 ├── notebooks/            # Notebook chạy trên Google Colab
 ├── paper/                # Bài báo tham khảo (paper.pdf)
 ├── report/               # Mã nguồn LaTeX của Report.pdf
-└── src/                  # Mã nguồn mô hình, huấn luyện, dữ liệu và đánh giá
+├── src/                  # Mã nguồn mô hình, huấn luyện, dữ liệu và đánh giá
+└── tests/                # Bộ kiểm thử tự động cho toàn bộ mô-đun trong src/
 ```
 
 ### Bảng ánh xạ Notebook – Google Colab – Weights & Biases
@@ -140,6 +142,9 @@ Hai tập dữ liệu đánh giá khả năng tổng quát hóa được `notebo
 ```bash
 python -m tests.test_pretrain
 python -m tests.test_data
+python -m tests.test_metrics
+python -m tests.test_baselines
+python -m tests.test_sdcn
 ```
 
 ## Các thư mục chính
